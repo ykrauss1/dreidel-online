@@ -357,7 +357,28 @@ body.dancing #danceBtn{visibility:visible;position:fixed;left:50%;bottom:18px;tr
 .share-note{position:fixed;left:16px;bottom:72px;z-index:60;background:rgba(20,24,50,.92);border:1px solid var(--gold);color:var(--gold);border-radius:12px;padding:6px 12px;font-size:.9rem;max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ask-btn.dance-btn{border-color:#9c7bff!important;color:#d7c9ff!important}.ask-btn.dance-btn.on{background:#9c7bff!important;color:#1a1035!important}
 .tune-player button.on{background:var(--gold-dim,#7a6420);color:var(--gold)}
-.tune-player .tp-bpm{font-size:.78rem;color:var(--gold,#f5c542);opacity:.85;margin-inline-start:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tune-player .game-main{position:relative}
+.pause-ov{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(14,10,30,.72);backdrop-filter:blur(3px);border-radius:16px;overflow:hidden}
+.pause-ov.hidden{display:none}
+.pause-card{position:relative;z-index:1;text-align:center;max-width:min(520px,92%);padding:22px 24px;border-radius:20px;background:linear-gradient(160deg,rgba(40,28,80,.92),rgba(20,14,44,.92));border:1px solid rgba(245,197,66,.45);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.pause-title{font-size:2.2rem;font-weight:800;color:#f5c542}
+.pause-sub{opacity:.85;margin:4px 0 10px}
+.pause-clock{font-size:1.1rem;opacity:.8;margin-bottom:12px;font-variant-numeric:tabular-nums}
+.pause-corner{min-height:96px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);margin-bottom:14px;text-align:right;transition:opacity .5s}
+.pause-corner .pc-h{font-size:.85rem;color:#f5c542;margin-bottom:6px}
+.pause-corner .pc-q{font-size:1.08rem;font-weight:600}
+.pause-corner .pc-a{margin-top:8px;color:#9fe39a;opacity:0;transition:opacity .6s}
+.pause-corner .pc-a.on{opacity:1}
+.pause-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.pause-sky i{position:absolute;top:-10%;font-style:normal;font-size:2rem;opacity:.55;animation:pauseFall 9s linear infinite}
+.pause-sky i:nth-child(1){left:6%;animation-delay:0s}.pause-sky i:nth-child(2){left:16%;animation-delay:-4s;font-size:1.3rem}
+.pause-sky i:nth-child(3){left:27%;animation-delay:-7s}.pause-sky i:nth-child(4){left:38%;animation-delay:-2s;font-size:1.6rem}
+.pause-sky i:nth-child(5){left:50%;animation-delay:-5.5s}.pause-sky i:nth-child(6){left:61%;animation-delay:-1s;font-size:1.3rem}
+.pause-sky i:nth-child(7){left:71%;animation-delay:-3.5s}.pause-sky i:nth-child(8){left:80%;animation-delay:-6s;font-size:1.6rem}
+.pause-sky i:nth-child(9){left:89%;animation-delay:-8s}.pause-sky i:nth-child(10){left:95%;animation-delay:-2.5s;font-size:1.3rem}
+@keyframes pauseFall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(130vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.pause-sky i{animation:none;display:none}}
+.tp-bpm{font-size:.78rem;color:var(--gold,#f5c542);opacity:.85;margin-inline-start:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tp-time{font-size:.75rem;color:var(--text-dim);min-width:70px;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.tune-player{left:10px;right:10px;bottom:112px;max-width:none;flex-wrap:wrap;justify-content:center}.tune-player input{flex:1;width:auto}.tune-player .tp-track{max-width:110px}}
 .mic-badge{position:fixed;bottom:18px;left:118px;z-index:120;display:flex;align-items:center;gap:6px;background:var(--bg-card);border:1px solid var(--green);border-radius:20px;padding:5px 10px;color:var(--text);cursor:pointer;font-size:.9rem;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -476,6 +497,7 @@ body:has(#gameScreen:not(.hidden)) .app-copy{display:none}   /* on the home scre
     .game-layout{grid-template-columns:minmax(260px,330px) 1fr minmax(260px,330px);grid-template-rows:auto auto 1fr;
         grid-template-areas:"top top top" "players dreidel side" "players controls side";column-gap:24px;row-gap:6px}
     .game-main{display:contents}
+    .game-layout{position:relative}.pause-ov{grid-column:1/3;grid-row:1/4;top:0}   /* (the break covers the players and the dreidel; video and log stay) */
     .game-top{grid-area:top}
     .dreidel-zone{grid-area:dreidel}
     .dreidel-controls{grid-area:controls;align-self:start}
@@ -823,6 +845,7 @@ body.circle-armed{touch-action:none}
         <button class="btn btn-outline new-game-btn" onclick="confirmNewGame()">משחק חדש</button>
         <button class="btn btn-outline finish-btn" id="finishBtn" onclick="confirmFinishNow()" title="לסיים עכשיו ולראות מי ניצח">🏁 סיים כעת</button>
         <button class="btn btn-outline hidden" id="undoBtn" onclick="undoSpin()" title="מנהל: לבטל את הסיבוב האחרון ולתת לאותו שחקן לסובב שוב">↩️ בטל סיבוב</button>
+        <button class="btn btn-outline pause-btn" id="pauseBtn" onclick="setPause(true)" title="הפסקה — עוצרים את המשחק ואת השעון לסופגניות, שתייה ושיחה">☕ הפסקה</button>
         <button class="btn btn-outline fs-btn" id="fsBtn" onclick="toggleFullscreen()" title="מסך מלא">⛶ מסך מלא</button>
         </div>
         <div class="game-main">
@@ -873,6 +896,19 @@ body.circle-armed{touch-action:none}
                 <div class="waiting-text hidden" id="waitingMsg">ממתין לתור...</div>
             </div>
             <div class="players-area" id="playersArea"></div>
+            <div class="pause-ov hidden" id="pauseOv">
+                <div class="pause-sky" aria-hidden="true"><i>🍩</i><i>✨</i><i>🍩</i><i>🕎</i><i>🍩</i><i>✨</i><i>🍩</i><i>🥤</i><i>🍩</i><i>✨</i></div>
+                <div class="pause-card">
+                    <div class="pause-title">☕ הפסקה!</div>
+                    <div class="pause-sub">סופגניות, שתייה ושיחה — המשחק והשעון מחכים לכם</div>
+                    <div class="pause-clock">⏸ <span id="pauseClock">0:00</span></div>
+                    <div class="pause-corner" id="pauseCorner"></div>
+                    <div class="pause-btns">
+                        <button class="btn btn-gold" onclick="setPause(false)">▶ ממשיכים לשחק</button>
+                        <button class="btn btn-outline" onclick="tuneBtnClick()">🎵 מוזיקה</button>
+                    </div>
+                </div>
+            </div>
         </div>
         <div class="game-sidebar">
             <div class="sidebar-panel" id="videoSection">
@@ -1061,7 +1097,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v134';
+const APP_VERSION='v135';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -1740,6 +1776,7 @@ async function joinChannel(onReady){
 
     channel.on('broadcast',{event:'spin_boost'},({payload})=>{if(payload.from!==MY_ID)boostSpin(true)});
     channel.on('broadcast',{event:'party'},({payload})=>psRemote(payload));
+    channel.on('broadcast',{event:'pause'},({payload})=>{if(payload.from!==MY_ID)setPause(!!payload.on,true,payload)});
     channel.on('broadcast',{event:'finish_now'},({payload})=>{if(payload.from!==MY_ID)finishNow()});
     channel.on('broadcast',{event:'party_clap'},({payload})=>{if(payload.from===MY_ID||!PS.on||!PS.owner)return;
         if(CP.on)clapPartyClap(true);else partyBeat();
@@ -1854,7 +1891,7 @@ function finishResync(state){
 
 // Every second: if the current player is offline, count down and (one client) skips the turn
 function presenceTick(){
-    if(MODE!=='online'||!G.started||G.over||REJOINING)return;
+    if(MODE!=='online'||!G.started||G.over||REJOINING||G.pausedAt)return;
     const cp=G.players[G.currentTurn];if(!cp)return;
     const k=onlineKey(cp);
     const msg=document.getElementById('waitingMsg');
@@ -1871,7 +1908,7 @@ function timerTick(){
     const box=document.getElementById('timerBox');
     if(!G.endsAt||document.getElementById('gameScreen').classList.contains('hidden')){box.classList.add('hidden');return}
     box.classList.remove('hidden');
-    const ms=Math.max(0,G.endsAt-Date.now());
+    const ms=Math.max(0,G.endsAt-(G.pausedAt||Date.now()));             // (during a break the clock stands still)
     const m=Math.floor(ms/60000),sec=Math.floor(ms/1000)%60;
     document.getElementById('timerVal').textContent=ms>0?`${m}:${String(sec).padStart(2,'0')}`:(G.over?'0:00':'סיבוב אחרון!');
     box.classList.toggle('urgent',ms<60000);
@@ -2372,8 +2409,37 @@ function G2(m,f,p){return (p?isFemaleName(p.name||p):curFemale())?f:m}   // G2('
 // ── All the ways to spin end here ──
 function canSpinNow(){
     const b=document.getElementById('spinBtn');
-    return !spinning&&!G.over&&!TRIVIA.open&&!document.getElementById('gameScreen').classList.contains('hidden')
+    return !spinning&&!G.over&&!G.pausedAt&&!TRIVIA.open&&!document.getElementById('gameScreen').classList.contains('hidden')
         &&!b.classList.contains('hidden')&&!b.disabled&&!document.getElementById('winModal').classList.contains('show')&&!(typeof MG!=='undefined'&&MG.open);
+}
+// ☕ a break: the game, its clock and the turn reminders all wait; something nice to look at meanwhile (online — for every home)
+const PAUSE_FACTS=['הסביבון בארץ ישראל: נס גדול היה **פה**. בחוץ־לארץ: נס גדול היה **שם**.','חנוכה — על שם חנוכת המזבח בבית המקדש, ויש שדרשו: חנו בכ"ה.',
+  'הסופגניות והלביבות — זכר לנס פך השמן.','השמש מדליק את שאר הנרות, ולכן הוא עומד בנפרד — גבוה או נמוך מהם.','יהודה המכבי — "מכבי": מי כמוך באלים ה\'.',
+  'נרות חנוכה — "להודות ולהלל" ולא להשתמש לאורם.','שמונה ימים — כמניין ימי פך השמן שדלק.'];
+const PAUSE={timer:0,qi:0};
+function setPause(on,remote,p){
+    if(!G.started&&MODE==='online'&&!remote)return;
+    if(on===!!G.pausedAt){if(remote&&p&&'endsAt' in p)G.endsAt=p.endsAt;pauseUI();return}
+    if(on){G.pausedAt=remote&&p&&p.at?p.at:Date.now();try{hideNudge()}catch(e){}}
+    else{const d=Date.now()-G.pausedAt;if(G.endsAt)G.endsAt=remote&&p&&'endsAt' in p?p.endsAt:G.endsAt+d;G.pausedAt=null;try{NUDGE.since=Date.now()}catch(e){}}
+    if(!remote){if(MODE==='online')rtcSend('pause',{on:!!on,at:G.pausedAt,endsAt:G.endsAt});addLog(on?'☕ הפסקה!':'▶ ממשיכים לשחק')}
+    pauseUI();saveLocalGame();
+}
+function pauseUI(){
+    const ov=document.getElementById('pauseOv');if(!ov)return;
+    const on=!!G.pausedAt&&!G.over;
+    if(ov.classList.contains('hidden')===on){ov.classList.toggle('hidden',!on);clearInterval(PAUSE.timer);
+        if(on){pauseCorner();PAUSE.n=0;PAUSE.timer=setInterval(()=>{pauseClock();if(++PAUSE.n%18===0)pauseCorner();else if(PAUSE.n%18===9){const a=document.querySelector('#pauseCorner .pc-a');if(a)a.classList.add('on')}},1000)}}
+    const b=document.getElementById('pauseBtn');if(b)b.classList.toggle('hidden',!!G.over);
+    if(on)pauseClock();
+}
+function pauseClock(){const el=document.getElementById('pauseClock');if(!el||!G.pausedAt)return;const s=Math.floor((Date.now()-G.pausedAt)/1000);el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function pauseCorner(){                                          // a riddle (the answer shows after a few seconds) or a Hanukkah fact
+    const el=document.getElementById('pauseCorner');if(!el)return;PAUSE.qi++;
+    const q=TRIVIA_Q.length&&PAUSE.qi%3?TRIVIA_Q[Math.floor(Math.random()*TRIVIA_Q.length)]:null;
+    const md=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+    el.innerHTML=q?`<div class="pc-h">🤔 חידה של הפסקה</div><div class="pc-q">${esc(q.q)}</div><div class="pc-a">✅ ${esc(q.ans?q.ans[0]:q.right)}</div>`
+                  :`<div class="pc-h">🕎 הידעת?</div><div class="pc-q">${md(PAUSE_FACTS[PAUSE.qi%PAUSE_FACTS.length])}</div>`;
 }
 let NEXT_EXTRA=null;            // extras for the next spin: power, skill bonus, singing seconds
 const GOLDEN_CHANCE=1/18;
@@ -2872,7 +2938,7 @@ function nudgeTick(){
     const p=G.players[G.currentTurn];
     const key=[G.round||1,G.turnNo||0,G.currentTurn].join('|');
     if(key!==NUDGE.key){NUDGE.key=key;NUDGE.since=Date.now();NUDGE.count=0;hideNudge();return}
-    const waiting=gs&&!gs.classList.contains('hidden')&&G.players.length&&!G.over&&!spinning&&!TRIVIA.open&&!CIRCLE.engaged&&!CIRCLE.singing&&!charging&&!MG.open&&!(typeof CP!=='undefined'&&CP.on)&&!(typeof PS!=='undefined'&&PS.on)&&p&&p.alive!==false
+    const waiting=gs&&!gs.classList.contains('hidden')&&G.players.length&&!G.over&&!G.pausedAt&&!spinning&&!TRIVIA.open&&!CIRCLE.engaged&&!CIRCLE.singing&&!charging&&!MG.open&&!(typeof CP!=='undefined'&&CP.on)&&!(typeof PS!=='undefined'&&PS.on)&&p&&p.alive!==false
         &&!document.querySelector('.modal-bg.show')&&!document.hidden;
     nudgeCfg();
     if(!waiting||!NUDGE.on){NUDGE.since=Date.now();return}          // the clock only runs while really waiting
@@ -5076,7 +5142,7 @@ let PREV_VIEW=null; // what the screen showed last time — the animations play 
 function viewSnapshot(){return{pot:G.pot,amt:Object.fromEntries(G.players.map(p=>[p.id,p.alive?(Number(p.amount)||0):0])),alive:Object.fromEntries(G.players.map(p=>[p.id,p.alive]))}}
 function renderGame(animate){
     const prev=PREV_VIEW;PREV_VIEW=viewSnapshot();
-    renderGameNow();
+    renderGameNow();pauseUI();
     saveLocalGame();
     if(animate&&prev)playMoneyFx(prev,PREV_VIEW);
 }
