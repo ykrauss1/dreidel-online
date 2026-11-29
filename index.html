@@ -326,6 +326,27 @@ button,.mode-card,.tab-btn{touch-action:manipulation;-webkit-tap-highlight-color
 .dance-fig{position:absolute;bottom:0;left:50%;width:auto;opacity:0;pointer-events:none;transform-origin:50% 100%;transition:opacity .8s;z-index:2;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));will-change:transform}
 .dance-fig.on{opacity:1}
 .duo-fig{z-index:7;transition:opacity .35s}
+.duo-img{height:100%;width:auto;display:block}
+/* on the kippah: a little flag and a lit candle (they take turns; on the way out the candle goes out in a puff of smoke) */
+.duo-hat{position:absolute;width:0;height:0;transform-origin:0 0}
+.duo-hat i{position:absolute;bottom:0;display:none}
+.duo-hat.flag .dh-flag,.duo-hat.candle .dh-candle{display:block}
+.dh-flag{left:.2em;width:.55em;height:15em;background:linear-gradient(90deg,#b08850,#d9b77a,#8c6a3a);border-radius:.3em}
+.dh-flag::after{content:'✡';position:absolute;left:.55em;top:0;width:10em;height:7em;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:1em;color:#1d4fb8;
+  background:linear-gradient(180deg,#fff 0 12%,#1d4fb8 12% 24%,#fff 24% 76%,#1d4fb8 76% 88%,#fff 88%);box-shadow:0 .2em .5em rgba(0,0,0,.35);transform-origin:0 50%;animation:dhWave 1.1s ease-in-out infinite}
+.dh-flag::after{font-size:4em;width:2.5em;height:1.75em;line-height:1}
+@keyframes dhWave{0%,100%{transform:skewY(-6deg) scaleX(1)}50%{transform:skewY(5deg) scaleX(.9)}}
+.dh-candle{left:-1.2em;width:2.4em;height:8.5em;border-radius:.4em .4em .2em .2em;
+  background:repeating-linear-gradient(135deg,#fff 0 1em,#2a62d6 1em 2em);box-shadow:inset -.4em 0 .6em rgba(0,0,0,.18)}
+.duo-hat.flag.candle .dh-candle{left:-3.2em}
+.dh-flame{position:absolute;left:50%;bottom:100%;width:2.2em;height:3.8em;margin-left:-1.1em;border-radius:50% 50% 45% 45%/65% 65% 35% 35%;
+  background:radial-gradient(ellipse at 50% 70%,#fff8c8 0 25%,#ffd23a 45%,#ff8a1a 75%,rgba(255,80,0,0) 100%);filter:drop-shadow(0 0 .8em #ffb300);
+  transform-origin:50% 100%;animation:dhFlick .18s ease-in-out infinite alternate}
+@keyframes dhFlick{from{transform:scale(1,1) rotate(-3deg)}to{transform:scale(.92,1.08) rotate(3deg)}}
+.dh-smoke{position:absolute;left:50%;bottom:100%;width:2.4em;height:2.4em;margin-left:-1.2em;border-radius:50%;background:radial-gradient(circle,rgba(200,200,210,.85),rgba(200,200,210,0) 70%);opacity:0}
+.duo-hat.out .dh-flame{display:none}
+.duo-hat.out .dh-smoke{animation:dhSmoke 1.6s ease-out forwards}
+@keyframes dhSmoke{0%{opacity:.95;transform:translateY(0) scale(.6)}100%{opacity:0;transform:translateY(-9em) scale(2.4)}}
 /* while dancing: the buttons go away (back at the end) — room for the dreidel and the dancers; only "end the dance" stays */
 .dreidel-zone{transition:transform .8s ease}
 body.dancing .dreidel-zone{transform:translateY(var(--danceShift,0px))}
@@ -852,7 +873,7 @@ body.circle-armed{touch-action:none}
         </div>
         <div class="game-main">
             <div class="dreidel-zone">
-                <div class="dreidel-wrap"><img id="danceGuy" class="dance-fig" src="hasid_pose1.webp" alt="" aria-hidden="true"><img id="danceBoy" class="dance-fig" src="dancer_boy.webp" alt="" aria-hidden="true"><img id="danceGirl" class="dance-fig" src="dancer_girl.webp" alt="" aria-hidden="true"><img id="danceGpa" class="dance-fig" src="dancer_grandpa.webp" alt="" aria-hidden="true"><img id="duoTall" class="dance-fig duo-fig" src="duo_tall_open.webp" alt="" aria-hidden="true"><img id="duoShort" class="dance-fig duo-fig" src="duo_short_open.webp" alt="" aria-hidden="true"><img id="danceGma" class="dance-fig" src="dancer_grandma.webp" alt="" aria-hidden="true"><div class="dreidel-scale">
+                <div class="dreidel-wrap"><img id="danceGuy" class="dance-fig" src="hasid_pose1.webp" alt="" aria-hidden="true"><img id="danceBoy" class="dance-fig" src="dancer_boy.webp" alt="" aria-hidden="true"><img id="danceGirl" class="dance-fig" src="dancer_girl.webp" alt="" aria-hidden="true"><img id="danceGpa" class="dance-fig" src="dancer_grandpa.webp" alt="" aria-hidden="true"><div id="duoTall" class="dance-fig duo-fig" aria-hidden="true"><img class="duo-img" src="duo_tall_open.webp" alt=""><div class="duo-hat"><i class="dh-candle"><b class="dh-flame"></b><b class="dh-smoke"></b></i><i class="dh-flag"></i></div></div><div id="duoShort" class="dance-fig duo-fig" aria-hidden="true"><img class="duo-img" src="duo_short_open.webp" alt=""><div class="duo-hat"><i class="dh-candle"><b class="dh-flame"></b><b class="dh-smoke"></b></i><i class="dh-flag"></i></div></div><img id="danceGma" class="dance-fig" src="dancer_grandma.webp" alt="" aria-hidden="true"><div class="dreidel-scale">
                     <div class="dreidel-shadow" id="dreidelShadow"></div>
                     <div class="spin-ring" id="spinRing"></div>
                     <div class="dreidel-svg dreidel-art" id="dreidelSvg" role="img" aria-label="סביבון">
@@ -1109,7 +1130,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v146';
+const APP_VERSION='v147';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3337,6 +3358,7 @@ document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closes
     DANCERS_OFF=o;try{localStorage.setItem('dreidel_dancers_off',JSON.stringify(o))}catch(e){}});
 setTimeout(dancersUI,0);
 const DUOS={tall:{h:265},short:{h:183}};
+const DUO_KIP={"tall_step": {"x": 49.1, "y": 0.34, "a": -10.9, "w": 13.15}, "tall_open": {"x": 48.94, "y": 0.28, "a": -3.1, "w": 12.72}, "tall_bump": {"x": 24.46, "y": 4.74, "a": -28.2, "w": 13.38}, "short_step": {"x": 52.78, "y": 0.52, "a": 0.7, "w": 21.14}, "short_open": {"x": 49.73, "y": 0.52, "a": 0.6, "w": 20.86}, "short_bump": {"x": 40.37, "y": 0.39, "a": -15.1, "w": 21.78}};                // where each picture's kippah top is (% of the picture) and its tilt
 for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','bump']){const im=new Image();im.src='duo_'+k+'_'+v+'.webp';DUOS[k].img[v]=im}}
 (function dancersLoop(){
     const F={guy:{id:'danceGuy',h:240,side:-1},boy:{id:'danceBoy',h:150*419/420,side:-1,asp:207/419},girl:{id:'danceGirl',h:150*399/420,side:-1,asp:232/399},
@@ -3436,7 +3458,15 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
                 y=-H*.12*Math.sin(Math.min(1,q*1.6)*Math.PI);rot=(tall?-10:10)*Math.sin(Math.min(1,q*1.6)*Math.PI)}
             else if(T<20){x=apart;pose='open';y=-H*.05*Math.abs(Math.sin(T*Math.PI*2))}                                        // a good laugh
             else{x=lerp(apart,exit-(tall?0:H*.4),(T-20)/6);sx=t%2?1:-1;y=-H*.03*Math.sin(ph*Math.PI)}                        // and off they go
-            if(f.pose!==pose){f.pose=pose;f.el.src=f.img[pose].src}
+            if(f.pose!==pose){f.pose=pose;(f.im=f.im||f.el.querySelector('.duo-img')).src=f.img[pose].src;
+                const kp=DUO_KIP[k+'_'+pose],hat=f.hat=f.hat||f.el.querySelector('.duo-hat');
+                if(kp&&hat){hat.style.left=kp.x+'%';hat.style.top=kp.y+'%';hat.style.transform=`rotate(${kp.a}deg)`}}
+            {const hat=f.hat=f.hat||f.el.querySelector('.duo-hat');if(hat){                         // the flag and the candle take turns; on the way out — puff!
+                const cyc=Math.floor((n-D.start)/(alone?28:48)),c=((cyc%3)+3)%3;
+                const candle=c===2||(c===0)===tall,flag=c===2||!candle;
+                hat.style.fontSize=(H*(tall?1:1.3)/100).toFixed(2)+'px';
+                hat.classList.toggle('candle',candle);hat.classList.toggle('flag',flag);
+                hat.classList.toggle('out',candle&&T>=20.6)}}
             f.el.style.height=H.toFixed(1)+'px';
             f.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scaleX(${sx})`;
          }}
