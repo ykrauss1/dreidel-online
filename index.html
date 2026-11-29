@@ -325,6 +325,7 @@ button,.mode-card,.tab-btn{touch-action:manipulation;-webkit-tap-highlight-color
 .tune-toggle.playing{box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(245,200,66,.55);animation:tuneGlow 1.6s ease-in-out infinite}@keyframes tuneGlow{50%{box-shadow:0 0 0 2px var(--gold),0 0 4px rgba(245,200,66,.2)}}
 .dance-fig{position:absolute;bottom:0;left:50%;width:auto;opacity:0;pointer-events:none;transform-origin:50% 100%;transition:opacity .8s;z-index:2;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));will-change:transform}
 .dance-fig.on{opacity:1}
+.duo-fig{z-index:7;transition:opacity .35s}
 /* while dancing: the buttons go away (back at the end) — room for the dreidel and the dancers; only "end the dance" stays */
 .dreidel-zone{transition:transform .8s ease}
 body.dancing .dreidel-zone{transform:translateY(var(--danceShift,0px))}
@@ -850,7 +851,7 @@ body.circle-armed{touch-action:none}
         </div>
         <div class="game-main">
             <div class="dreidel-zone">
-                <div class="dreidel-wrap"><img id="danceGuy" class="dance-fig" src="hasid_pose1.webp" alt="" aria-hidden="true"><img id="danceBoy" class="dance-fig" src="dancer_boy.webp" alt="" aria-hidden="true"><img id="danceGirl" class="dance-fig" src="dancer_girl.webp" alt="" aria-hidden="true"><img id="danceGpa" class="dance-fig" src="dancer_grandpa.webp" alt="" aria-hidden="true"><img id="danceGma" class="dance-fig" src="dancer_grandma.webp" alt="" aria-hidden="true"><div class="dreidel-scale">
+                <div class="dreidel-wrap"><img id="danceGuy" class="dance-fig" src="hasid_pose1.webp" alt="" aria-hidden="true"><img id="danceBoy" class="dance-fig" src="dancer_boy.webp" alt="" aria-hidden="true"><img id="danceGirl" class="dance-fig" src="dancer_girl.webp" alt="" aria-hidden="true"><img id="danceGpa" class="dance-fig" src="dancer_grandpa.webp" alt="" aria-hidden="true"><img id="duoTall" class="dance-fig duo-fig" src="duo_tall_open.webp" alt="" aria-hidden="true"><img id="duoShort" class="dance-fig duo-fig" src="duo_short_open.webp" alt="" aria-hidden="true"><img id="danceGma" class="dance-fig" src="dancer_grandma.webp" alt="" aria-hidden="true"><div class="dreidel-scale">
                     <div class="dreidel-shadow" id="dreidelShadow"></div>
                     <div class="spin-ring" id="spinRing"></div>
                     <div class="dreidel-svg dreidel-art" id="dreidelSvg" role="img" aria-label="סביבון">
@@ -1097,7 +1098,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v135';
+const APP_VERSION='v136';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3314,6 +3315,8 @@ const POSES={boy:['a','c'],girl:['a','b'],gpa:['a','b'],gma:['a','b']};         
 const VIEWS={};for(const [k,n] of [['boy','boy'],['girl','girl'],['gpa','grandpa'],['gma','grandma']]){VIEWS[k]={};
     for(const v of ['front','side','back',...(POSES[k]||[])]){const im=new Image();im.src='dancer_'+n+(v==='front'?'':'_'+v)+'.webp';VIEWS[k][v]=im}}
 const TURNS={boy:{at:2,beats:1},girl:{at:6,beats:1},gpa:{at:9,beats:2},gma:{at:12,beats:2}};    // when each one turns around (in a 16-beat round)
+const DUOS={tall:{h:265},short:{h:183}};
+for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','bump']){const im=new Image();im.src='duo_'+k+'_'+v+'.webp';DUOS[k].img[v]=im}}
 (function dancersLoop(){
     const F={guy:{id:'danceGuy',h:240,side:-1},boy:{id:'danceBoy',h:150*419/420,side:-1,asp:207/419},girl:{id:'danceGirl',h:150*399/420,side:-1,asp:232/399},
              gpa:{id:'danceGpa',h:225*417/420,side:1,asp:197/417},gma:{id:'danceGma',h:225*378/420,side:1,asp:196/378}};
@@ -3388,6 +3391,29 @@ const TURNS={boy:{at:2,beats:1},girl:{at:6,beats:1},gpa:{at:9,beats:2},gma:{at:1
             }
             f.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
         }
+        // 🎩 the guest act: a tall thin one and a short round one stroll in, dance side by side, bump into each other, laugh — and stroll off
+        {const D=DUOS;D.tall.el=D.tall.el||document.getElementById('duoTall');D.short.el=D.short.el||document.getElementById('duoShort');
+         if(!(on&&el>=6)){D.start=null}else if(D.start==null)D.start=n+4;
+         const t=D.start==null||n<D.start?-1:(n-D.start)%48,T=t+ph,act=t>=0&&t<26;
+         for(const k of ['tall','short']){const f=D[k];if(!f.el)continue;
+            if(f.el.classList.contains('on')!==act)f.el.classList.toggle('on',act);
+            if(!act)continue;
+            const tall=k==='tall',H=f.h*sc,enter=W2+H*.9,exit=-W2-H*.9;
+            const home=tall?-H*.22:H*.32,close=tall?-H*.075:H*.11,apart=tall?-H*.34:H*.5;
+            const lerp=(a,b,q)=>a+(b-a)*Math.max(0,Math.min(1,q)),ease=q=>1-Math.pow(1-Math.max(0,Math.min(1,q)),3);
+            let x,y=0,pose='step',sx=1,rot=0;
+            if(T<6){x=lerp(enter+(tall?0:H*.4),home,ease(T/6));sx=t%2?-1:1;y=-H*.03*Math.sin(ph*Math.PI)}                  // strolling in
+            else if(T<14){x=home;const i=(t-6)%4;pose=['step','open','step','open'][i];sx=(i===2?-1:1)*(tall?1:-1);         // side by side, in mirror
+                y=-H*(pose==='step'?.06:.02)*Math.sin(ph*Math.PI);rot=(pose==='step'?4:0)*(tall?1:-1)*Math.sin(ph*Math.PI)}
+            else if(T<16){x=lerp(home,close,ease((T-14)/2));sx=tall?-1:1;y=-H*.04*Math.sin(ph*Math.PI)}                     // closer… closer…
+            else if(T<18){const q=(T-16)/2;x=lerp(close,apart,ease(q*1.6));pose='bump';sx=tall?1:-1;                         // bump!
+                y=-H*.12*Math.sin(Math.min(1,q*1.6)*Math.PI);rot=(tall?-10:10)*Math.sin(Math.min(1,q*1.6)*Math.PI)}
+            else if(T<20){x=apart;pose='open';y=-H*.05*Math.abs(Math.sin(T*Math.PI*2))}                                        // a good laugh
+            else{x=lerp(apart,exit-(tall?0:H*.4),(T-20)/6);sx=t%2?1:-1;y=-H*.03*Math.sin(ph*Math.PI)}                        // and off they go
+            if(f.pose!==pose){f.pose=pose;f.el.src=f.img[pose].src}
+            f.el.style.height=H.toFixed(1)+'px';
+            f.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scaleX(${sx})`;
+         }}
     }
     requestAnimationFrame(loop);
 })();
