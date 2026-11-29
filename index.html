@@ -330,7 +330,8 @@ button,.mode-card,.tab-btn{touch-action:manipulation;-webkit-tap-highlight-color
 .dreidel-zone{transition:transform .8s ease}
 body.dancing .dreidel-zone{transform:translateY(var(--danceShift,0px))}
 body.dancing .dreidel-controls{visibility:hidden}
-body.dancing #danceBtn{visibility:visible;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;font-size:1rem;padding:10px 22px}
+#danceStopFloat{display:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;font-size:1rem;padding:10px 22px}
+body.dancing #danceStopFloat{display:block}
 #tuneDance.on img{animation:guySway .6s ease-in-out infinite}
 .auth-gate{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#232a5a,#0b0e22 75%);padding:16px}
 .auth-gate.hidden{display:none}
@@ -897,6 +898,7 @@ body.circle-armed{touch-action:none}
                 <div class="waiting-text hidden" id="waitingMsg">ממתין לתור...</div>
             </div>
             <div class="players-area" id="playersArea"></div>
+            <button class="btn btn-outline" id="danceStopFloat" onclick="danceStopAny()">⏹ סיום הריקוד</button>
             <div class="pause-ov hidden" id="pauseOv">
                 <div class="pause-sky" aria-hidden="true"><i>🍩</i><i>✨</i><i>🍩</i><i>🕎</i><i>🍩</i><i>✨</i><i>🍩</i><i>🥤</i><i>🍩</i><i>✨</i></div>
                 <div class="pause-card">
@@ -1098,7 +1100,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v136';
+const APP_VERSION='v137';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -2445,8 +2447,7 @@ function pauseCorner(){                                          // a riddle (th
 let NEXT_EXTRA=null;            // extras for the next spin: power, skill bonus, singing seconds
 const GOLDEN_CHANCE=1/18;
 function spinFromInput(power,how,extra){
-    if(DANCE.on)danceStop();
-    if(PS.on&&!PS.owner&&PS.kind==='dance')psEnd();
+    danceYield();
     if(spinning||G.over)return;
     spinPower=Math.max(0.08,Math.min(1,power));
     NEXT_EXTRA=Object.assign({power:spinPower},extra||{});
@@ -3305,6 +3306,9 @@ function danceStop(){
     if(DANCE.mic&&MIC.on&&!SING.armed&&!SING.on&&spinMode()!=='clap')micStop();DANCE.mic=false;
     danceUI();
 }
+// any spin ends the dance — ours, or the one shared from another home (that one stays off until they start a new one)
+function danceYield(){if(DANCE.on)danceStop();if(PS.on&&!PS.owner&&PS.kind==='dance'){PS.ignoreDance=true;psEnd()}}
+function danceStopAny(){if(DANCE.on)danceStop();else danceYield()}
 function danceUI(){const b=document.getElementById('tuneDance');if(b)b.classList.toggle('on',DANCE.on);
     const d=document.getElementById('danceBtn');if(d){d.classList.toggle('on',DANCE.on);d.textContent=DANCE.on?'⏹ סיום הריקוד':'🎶 שירה וכפיים — בלי תור'}}
 // 🕺 the dancer beside the dreidel: shows up whenever the dreidel dances (here, or the dance shared from another home), jumps on every beat
@@ -3331,7 +3335,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         let any=false;
         for(const [k,f] of Object.entries(F)){f.el=f.el||document.getElementById(f.id);if(!f.el)continue;
             if(f.el.classList.contains('on')!==show[k])f.el.classList.toggle('on',show[k]);any=any||show[k]}
-        if(!any)return;
+        if(!any){document.querySelectorAll('.duo-fig.on').forEach(e=>e.classList.remove('on'));DUOS.start=null;return}   // (the guest pair leaves with everyone)
         // the beat: from the song (or a steady one)
         const mb=musicBeat(),per=mb?mb.period:545;let ph;
         if(mb){if(lastNext&&mb.next>lastNext+per*.5)n++;lastNext=mb.next;ph=Math.max(0,Math.min(1,1-(mb.next-now)/per))}
@@ -3491,7 +3495,8 @@ function psEnd(){
 // another home's party, played here
 function psRemote(p){
     if(!p||p.from===MY_ID)return;
-    if(!p.on){if(PS.on&&!PS.owner)psEnd();return}
+    if(!p.on){PS.ignoreDance=false;if(PS.on&&!PS.owner)psEnd();return}
+    if(p.k==='dance'&&PS.ignoreDance)return;                                       // (stopped here — until they start a new one)
     if(p.k==='dance'&&(spinning||MG.open||DANCE.on||(PS.on&&PS.owner)))return;        // a turn is going on here → their dance waits
     if(!PS.on){psBegin(p.k,false,p.face);const w=document.getElementById('waitingMsg');
         if(w){PS.oldWait=w.textContent;w.textContent=p.k==='dance'?'🎶 הסביבון רוקד עם השיר — שירו איתו!':p.k==='clap'?'👏 מוחאים כפיים — הצטרפו! כל מחיאה שלכם דוחפת אותו':'🎶 שרים — שירו יחד ומחאו כפיים בקצב!'}}
@@ -3785,6 +3790,7 @@ function playNextRemoteSpin(){
         if(p.restart){document.getElementById('winModal').classList.remove('show');resetDreidel();document.getElementById('resultLine').textContent='';addLogLocal(`🔁 משחק ${G.round||2} מתחיל!`)}
         renderGame();updateOnlineUI();playNextRemoteSpin();return;
     }
+    danceYield();                                                    // (a spin from another home: the dance makes room)
     spinning=true;if(window._idleTurn)window._idleTurn(false);resetDreidel();
     UNDO=clone(G);
     showSpinAnimation(p.letter,p.opts||{power:.5},()=>{
