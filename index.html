@@ -1031,6 +1031,15 @@ body.circle-armed{touch-action:none}
   <div style="font-size:.8rem;color:var(--text-dim);margin-bottom:6px">סמנו אילו כפתורים יופיעו מתחת לסביבון (במכשיר הזה)</div>
   <div id="modeChecks" class="mode-checks"></div>
   </details>
+  <details class="sp-sec"><summary>💃 מי עולה לרקוד</summary>
+  <div style="font-size:.8rem;color:var(--text-dim);margin-bottom:6px">סמנו מי ירקוד ליד הסביבון בזמן "שירה וכפיים" (במכשיר הזה)</div>
+  <div id="dancerChecks" class="mode-checks">
+    <label class="sound-toggle"><input type="checkbox" data-dw="guy" checked> 🕺 החסיד הרקדן</label>
+    <label class="sound-toggle"><input type="checkbox" data-dw="kids" checked> 👦👧 הילדים</label>
+    <label class="sound-toggle"><input type="checkbox" data-dw="old" checked> 👴👵 סבא וסבתא</label>
+    <label class="sound-toggle"><input type="checkbox" data-dw="duo" checked> 🤹 הליצנים (הגבוה והנמוך)</label>
+  </div>
+  </details>
   <details class="sp-sec"><summary>🎨 צבעי פאות הסביבון</summary>
   <div class="settings-row"><label>נ (כלום)</label><input type="color" id="colNun"   value="#3a3a7a" oninput="syncFaceColor()"><span style="font-size:.7rem;color:var(--text-dim)">אפור-כחול</span></div>
   <div class="settings-row"><label>ג (הכל)</label><input type="color" id="colGimel" value="#1e6040" oninput="syncFaceColor()"><span style="font-size:.7rem;color:var(--text-dim)">ירוק</span></div>
@@ -1100,7 +1109,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v142';
+const APP_VERSION='v143';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3319,6 +3328,14 @@ const POSES={boy:['a','c'],girl:['a','b'],gpa:['a','b'],gma:['a','b']};         
 const VIEWS={};for(const [k,n] of [['boy','boy'],['girl','girl'],['gpa','grandpa'],['gma','grandma']]){VIEWS[k]={};
     for(const v of ['front','side','back',...(POSES[k]||[])]){const im=new Image();im.src='dancer_'+n+(v==='front'?'':'_'+v)+'.webp';VIEWS[k][v]=im}}
 const TURNS={boy:{at:2,beats:1},girl:{at:6,beats:1},gpa:{at:9,beats:2},gma:{at:12,beats:2}};    // when each one turns around (in a 16-beat round)
+// who dances (a choice on this device; everyone unless unticked — at least one stays)
+let DANCERS_OFF=(()=>{try{const v=JSON.parse(localStorage.getItem('dreidel_dancers_off')||'[]');return Array.isArray(v)?v:[]}catch(e){return []}})();
+function dancersUI(){document.querySelectorAll('#dancerChecks input[data-dw]').forEach(i=>i.checked=!DANCERS_OFF.includes(i.dataset.dw))}
+document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('#dancerChecks input[data-dw]');if(!i)return;
+    let o=DANCERS_OFF.filter(x=>x!==i.dataset.dw);if(!i.checked)o.push(i.dataset.dw);
+    if(['guy','kids','old','duo'].every(x=>o.includes(x))){i.checked=true;return}
+    DANCERS_OFF=o;try{localStorage.setItem('dreidel_dancers_off',JSON.stringify(o))}catch(e){}});
+setTimeout(dancersUI,0);
 const DUOS={tall:{h:265},short:{h:183}};
 for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','bump']){const im=new Image();im.src='duo_'+k+'_'+v+'.webp';DUOS[k].img[v]=im}}
 (function dancersLoop(){
@@ -3331,11 +3348,13 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         const on=PS.on&&PS.kind==='dance',el=DANCE.on?DANCE.el:(PS.rEl||0);
         if(document.body.classList.contains('dancing')!==on){document.body.classList.toggle('dancing',on);if(on)danceRoom()}
         const mobile=innerWidth<600;
-        const show={guy:on,boy:on&&el>=10&&!mobile,girl:on&&el>=10&&!mobile,gpa:on&&el>=13.5&&!mobile,gma:on&&el>=13.5};   // (a phone: room for two)
+        const dO=DANCERS_OFF,kidsOn=!dO.includes('kids'),oldOn=!dO.includes('old'),guyOn=!dO.includes('guy');
+        const kidsEl=guyOn?10:(oldOn?10:0),oldEl=guyOn||kidsOn?13.5:0;                        // (with fewer dancers chosen, the ones left come in sooner)
+        const show={guy:on&&guyOn,boy:on&&kidsOn&&el>=kidsEl&&!mobile,girl:on&&kidsOn&&el>=kidsEl&&!mobile,gpa:on&&oldOn&&el>=oldEl&&!mobile,gma:on&&oldOn&&el>=oldEl};   // (a phone: room for two)
         let any=false;
         for(const [k,f] of Object.entries(F)){f.el=f.el||document.getElementById(f.id);if(!f.el)continue;
             if(f.el.classList.contains('on')!==show[k])f.el.classList.toggle('on',show[k]);any=any||show[k]}
-        if(!any){document.querySelectorAll('.duo-fig.on').forEach(e=>e.classList.remove('on'));DUOS.start=null;return}   // (the guest pair leaves with everyone)
+        if(!any&&!(on&&!DANCERS_OFF.includes('duo'))){document.querySelectorAll('.duo-fig.on').forEach(e=>e.classList.remove('on'));DUOS.start=null;return}   // (the guest pair leaves with everyone)
         // the beat: from the song (or a steady one)
         const mb=musicBeat(),per=mb?mb.period:545;let ph;
         if(mb){if(lastNext&&mb.next>lastNext+per*.5)n++;lastNext=mb.next;ph=Math.max(0,Math.min(1,1-(mb.next-now)/per))}
@@ -3351,7 +3370,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         const kk=parseFloat(getComputedStyle(wrap).getPropertyValue('--k'))||1,sc=mobile?.5:kk,W2=wrap.offsetWidth/2;
         const w=f=>{if(f.asp)return f.h*sc*f.asp;const im=f.el;return (im.naturalWidth?f.h*sc*im.naturalWidth/im.naturalHeight:f.h*sc*.5)*(f.gs||1)};   // (the body's width — not the wider picture)
         const gx=-(W2+14+w(F.guy)/2);
-        const k1=gx-w(F.guy)/2-8-w(F.boy)/2,k2=k1-w(F.boy)/2-4-w(F.girl)/2;
+        const k1=(show.guy?gx-w(F.guy)/2-8:-(W2+14))-w(F.boy)/2,k2=k1-w(F.boy)/2-4-w(F.girl)/2;
         const r1=W2+14+w(F.gpa)/2,r2=r1+w(F.gpa)/2+4-6+w(F.gma)/2;
         const target={guy:gx,boy:kidsSwap?k2:k1,girl:kidsSwap?k1:k2,gpa:oldSwap?r2:r1,gma:mobile?W2+10+w(F.gma)/2:(oldSwap?r1:r2)};
         const two=((n%2)+ph)/2;                                            // a 2-beat cycle (slower, easy to see)
@@ -3399,8 +3418,9 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         }
         // 🎩 the guest act: a tall thin one and a short round one stroll in, dance side by side, bump into each other, laugh — and stroll off
         {const D=DUOS;D.tall.el=D.tall.el||document.getElementById('duoTall');D.short.el=D.short.el||document.getElementById('duoShort');
-         if(!(on&&el>=6)){D.start=null}else if(D.start==null)D.start=n+4;
-         const t=D.start==null||n<D.start?-1:(n-D.start)%48,T=t+ph,act=t>=0&&t<26;
+         const duoOn=!DANCERS_OFF.includes('duo'),alone=['guy','kids','old'].every(x=>DANCERS_OFF.includes(x));
+         if(!(on&&duoOn&&el>=(alone?0:6))){D.start=null}else if(D.start==null)D.start=n+(alone?0:4);
+         const t=D.start==null||n<D.start?-1:(n-D.start)%(alone?28:48),T=t+ph,act=t>=0&&t<26;   // (on their own — the act comes round again soon)
          for(const k of ['tall','short']){const f=D[k];if(!f.el)continue;
             if(f.el.classList.contains('on')!==act)f.el.classList.toggle('on',act);
             if(!act)continue;
