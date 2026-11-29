@@ -1100,7 +1100,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v138';
+const APP_VERSION='v139';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -1780,7 +1780,7 @@ async function joinChannel(onReady){
     channel.on('broadcast',{event:'spin_boost'},({payload})=>{if(payload.from!==MY_ID)boostSpin(true)});
     channel.on('broadcast',{event:'party'},({payload})=>psRemote(payload));
     channel.on('broadcast',{event:'pause'},({payload})=>{if(payload.from!==MY_ID)setPause(!!payload.on,true,payload)});
-    channel.on('broadcast',{event:'finish_now'},({payload})=>{if(payload.from!==MY_ID)finishNow()});
+    channel.on('broadcast',{event:'finish_now'},({payload})=>{if(payload.from!==MY_ID)finishNow(true)});
     channel.on('broadcast',{event:'party_clap'},({payload})=>{if(payload.from===MY_ID||!PS.on||!PS.owner)return;
         if(CP.on)clapPartyClap(true);else partyBeat();
         if(FX_ON){const art=document.getElementById('dreidelSvg');const [x,y]=centerOf(art);const f=document.createElement('div');f.className='fx-react';f.textContent='👏';document.body.appendChild(f);
@@ -3349,14 +3349,16 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         if(n%8===4&&ph<.05&&!loop.so){loop.so=1;oldSwap=!oldSwap}else if(n%8!==4)loop.so=0;        // the grandparents too, in between
         // sizes and places (beside the dreidel, in its own scale)
         const kk=parseFloat(getComputedStyle(wrap).getPropertyValue('--k'))||1,sc=mobile?.5:kk,W2=wrap.offsetWidth/2;
-        const w=f=>{if(f.asp)return f.h*sc*f.asp;const im=f.el;return im.naturalWidth?f.h*sc*im.naturalWidth/im.naturalHeight:f.h*sc*.5};   // (the body's width — not the wider picture)
+        const w=f=>{if(f.asp)return f.h*sc*f.asp;const im=f.el;return (im.naturalWidth?f.h*sc*im.naturalWidth/im.naturalHeight:f.h*sc*.5)*(f.gs||1)};   // (the body's width — not the wider picture)
         const gx=-(W2+14+w(F.guy)/2);
         const k1=gx-w(F.guy)/2-8-w(F.boy)/2,k2=k1-w(F.boy)/2-4-w(F.girl)/2;
         const r1=W2+14+w(F.gpa)/2,r2=r1+w(F.gpa)/2+4-6+w(F.gma)/2;
         const target={guy:gx,boy:kidsSwap?k2:k1,girl:kidsSwap?k1:k2,gpa:oldSwap?r2:r1,gma:mobile?W2+10+w(F.gma)/2:(oldSwap?r1:r2)};
         const two=((n%2)+ph)/2;                                            // a 2-beat cycle (slower, easy to see)
         for(const [k,f] of Object.entries(F)){if(!f.el||!show[k]&&!f.el.classList.contains('on'))continue;
-            f.el.style.height=(f.h*sc).toFixed(1)+'px';
+            if(k==='guy'){const tgt=show.boy||show.gpa||show.gma?.86:1;f.gs=f.gs==null?tgt:f.gs+(tgt-f.gs)*.03;   // (alone — big; with everyone — their size)
+                f.el.style.height=(f.h*sc*f.gs).toFixed(1)+'px'}
+            else f.el.style.height=(f.h*sc).toFixed(1)+'px';
             const tx=target[k];if(f.x==null)f.x=tx;
             const dx=tx-f.x;f.x+=dx*Math.min(1,.06);                       // walking over to the new place
             const walking=Math.abs(dx)>3;if(walking)f.face=dx>0?1:-1;
@@ -5566,7 +5568,7 @@ document.addEventListener('visibilitychange',()=>{
 // 🏁 end the game now, in order: whoever has the most coins wins, exactly as when the time runs out.
 // Online only the host can do it, and every home ends it the same moment.
 function finishVisible(){const b=document.getElementById('finishBtn');if(!b)return;
-    b.classList.toggle('hidden',G.over||!G.players.length||!canFinish()||(MODE==='online'&&(!IS_HOST||!G.started)));b.disabled=spinning}
+    b.classList.toggle('hidden',G.over||!G.players.length||(MODE==='online'&&(!IS_HOST||!G.started)));b.disabled=spinning}
 // there is something to sum up only after at least two spins (otherwise everybody is still level and "everybody wins")
 function canFinish(){return (G.spinsDone||0)>=2}
 setInterval(finishVisible,700);
@@ -5591,14 +5593,17 @@ async function undoSpin(){
 }
 function confirmFinishNow(){
     if(G.over||spinning)return;
-    if(!canFinish()){uiAlert('אפשר לסיים אחרי ששני שחקנים לפחות סובבו.');return}
-    uiConfirm('לסיים את המשחק עכשיו? מי שיש לו הכי הרבה מטבעות — מנצח.','🏁 כן, לסיים').then(y=>{if(!y||G.over)return;
+    const sum=canFinish();                                           // (before two spins there is nothing to sum up — the game just ends)
+    uiConfirm(sum?'לסיים את המשחק עכשיו? מי שיש לו הכי הרבה מטבעות — מנצח.':'לסיים את המשחק עכשיו? (עוד לא שיחקו מספיק — לא יהיה סיכום)','🏁 כן, לסיים').then(y=>{if(!y||G.over)return;
         if(MODE==='online'&&channel){try{channel.send({type:'broadcast',event:'finish_now',payload:{from:MY_ID}})}catch(e){}}
         finishNow();
     });
 }
-function finishNow(){
+function finishNow(remote){
     if(G.over)return;
+    if(!canFinish()){                                                // ended right at the start → no summary, back to the opening screen
+        G.over=true;const go=()=>{try{localStorage.removeItem(LOCAL_KEY)}catch(e){}clearSession();location.reload()};
+        if(remote)uiAlert('🏁 המשחק הסתיים.').then(go);else setTimeout(go,300);return}
     if(spinning||window._spinCtl){setTimeout(finishNow,400);return}                 // a spin is on its way → right after it
     endByTime(true);
     if(MODE==='online'){LAST_STATE=clone(G);saveSession()}
