@@ -1109,7 +1109,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v143';
+const APP_VERSION='v144';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3463,6 +3463,22 @@ function danceDemo(){
 function demoSinging(now){const t=((now-DANCE.demoT)/1000)%42;return (t>5&&t<19)||(t>24&&t<40)}
 function demoUI(){const b=document.getElementById('demoBtn');if(b)b.textContent=DANCE.on&&DANCE.demo?'⏹ עצור דמו':'▶ הפעל דמו'}
 
+// 📣 the coach: when the singing is too quiet or too slow — a word of encouragement on the screen (at most every few seconds)
+const COACH={t:0,quiet:0,silent:0,on:[],seen:0};
+function coachTick(now,singing,loud,mode){                     // mode: 'spin' (singing to spin) | 'dance'
+    if(!MIC.on)return;
+    if((MIC.onsets||0)>COACH.seen){COACH.seen=MIC.onsets;COACH.on.push(now)}
+    COACH.on=COACH.on.filter(x=>now-x<4000);
+    COACH.silent=singing?0:(COACH.silent||now);COACH.quiet=singing&&loud<.012?(COACH.quiet||now):0;
+    if(now-COACH.t<4500)return;
+    const art=document.getElementById('d3Art')||document.querySelector('.dreidel-wrap');if(!art)return;
+    let say='';
+    if(mode==='dance'&&COACH.silent&&now-COACH.silent>4000)say=pick(['🎤 שירו איתו!','🎤 כולם שרים!','👏 מחאו כפיים איתו!']);
+    else if(COACH.quiet&&now-COACH.quiet>1500)say=pick(['🔊 יותר חזק!','🔊 חזק יותר!','📣 לא שומעים אתכם!']);
+    else if(singing&&COACH.on.length<3&&(mode==='dance'||now-COACH.t>9000))say=pick(['⚡ יותר מהר!','👏 מחאו כפיים — יותר מהר!','💃 יותר קצב!']);
+    if(!say)return;
+    COACH.t=now;floatText(art,say,'plus');
+}
 (function danceLoop(){
     function loop(t){requestAnimationFrame(loop);
         if(!DANCE.on){DANCE.last=t;return}
@@ -3478,6 +3494,7 @@ function demoUI(){const b=document.getElementById('demoBtn');if(b)b.textContent=
         else if(now-PARTY.beatT>545){PARTY.beatT=now;PARTY.hue+=40;PS.beats++}              // beat not known yet → a steady little dance
         // singing / clapping along → extra hops, and it gets wilder
         if(MIC.on&&(MIC.onsets||0)>DANCE.seen){DANCE.seen=MIC.onsets;if((singing||MIC.loud>.02)&&now-PARTY.beatT>220&&(!mb||mb.next-now>160)){PARTY.beatT=now;PARTY.hue+=40;PS.beats++}}   // (not right next to the song's own beat)
+        if(!DANCE.demo)coachTick(now,singing,MIC.loud||0,'dance');
         DANCE.el+=dt*(singing?1.6:.5);
         if(!singing&&DANCE.el>9)DANCE.el=Math.max(9,DANCE.el-dt*.8);           // without singing it calms down to just dancing
         const loud=DANCE.demo?(singing?.035:.01):MIC.loud;
@@ -3619,6 +3636,7 @@ function partyFrame(el,t,loud){
         if(mb){if(SING.nb&&mb.next>SING.nb+mb.period*.5&&singingNow)partyBeat();SING.nb=mb.next}       // a song is playing → hop on its beats
         if((MIC.onsets||0)>seenOnsets){seenOnsets=MIC.onsets;if(singingNow&&(!mb||(mb.next-performance.now()>160&&performance.now()-PARTY.beatT>200)))partyBeat()}   // a new note → hop
         psStep(t,dt,sp,(performance.now()-start)/1000,MIC.loud);
+        coachTick(performance.now(),singingNow,MIC.loud||0,'spin');
         if(singingNow){loudSum+=MIC.loud;n++}
         const sec=(MIC.lastVoiced-start)/1000;
         document.getElementById('powerFill').style.width=Math.min(100,sec*10).toFixed(0)+'%';
