@@ -400,6 +400,17 @@ body.dancing #danceStopFloat{display:block}
 .pause-sky i:nth-child(9){left:89%;animation-delay:-8s}.pause-sky i:nth-child(10){left:95%;animation-delay:-2.5s;font-size:1.3rem}
 @keyframes pauseFall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(130vh) rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.pause-sky i{animation:none;display:none}}
+.movie-ov{position:fixed;inset:0;z-index:99980;display:flex;align-items:center;justify-content:center;background:rgba(6,4,18,.78);backdrop-filter:blur(4px)}
+.movie-ov.hidden{display:none}
+.movie-card{width:min(1100px,94vw);padding:14px 16px 12px;border-radius:22px;background:linear-gradient(160deg,#2b1d58,#140e2e);border:2px solid rgba(245,197,66,.55);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 40px rgba(245,197,66,.15)}
+.movie-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.movie-title{font-size:1.15rem;font-weight:700;color:#f5c542;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.movie-x{background:rgba(255,255,255,.1);border:0;color:#fff;font-size:1.1rem;width:36px;height:36px;border-radius:50%;cursor:pointer}
+.movie-screen{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9;max-height:74vh}
+.movie-screen video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.movie-wait{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#ccc}
+.movie-ov.waiting .movie-wait{display:flex}
+.movie-note{font-size:.82rem;opacity:.75;margin-top:8px;text-align:center}
 .tp-bpm{font-size:.78rem;color:var(--gold,#f5c542);opacity:.85;margin-inline-start:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tp-time{font-size:.75rem;color:var(--text-dim);min-width:70px;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.tune-player{left:10px;right:10px;bottom:112px;max-width:none;flex-wrap:wrap;justify-content:center}.tune-player input{flex:1;width:auto}.tune-player .tp-track{max-width:110px}}
@@ -929,6 +940,7 @@ body.circle-armed{touch-action:none}
                     <div class="pause-btns">
                         <button class="btn btn-gold" onclick="setPause(false)">▶ ממשיכים לשחק</button>
                         <button class="btn btn-outline" onclick="tuneBtnClick()">🎵 מוזיקה</button>
+                        <button class="btn btn-outline" onclick="moviePick()">🎬 סרטון</button>
                     </div>
                 </div>
             </div>
@@ -983,7 +995,7 @@ body.circle-armed{touch-action:none}
   <input type="file" id="tuneFile" accept="audio/*" multiple hidden onchange="tuneAddFiles(this.files);this.value=''">
   <input type="file" id="tuneDir" webkitdirectory directory multiple hidden onchange="tuneAddFiles(this.files);this.value=''">
   <button id="tuneRep" onclick="tuneRepeatToggle()" title=""></button><button id="tuneShuf" onclick="tuneShuffleToggle()" title="ערבוב — כל השירים, בסדר אקראי" style="display:none"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3 1 4.2 2.8l2.6 4.4C14.5 16 15.5 17 17.5 17H21M18 14l3 3-3 3M3 17h3.5c1.4 0 2.3-.5 3.1-1.4M14.4 8.4c.8-.9 1.7-1.4 3.1-1.4H21M18 4l3 3-3 3"/></svg></button>
-  <button id="tuneShare" onclick="shareToggle()" title="להשמיע את השיר לכל הבתים (דרך שיחת הווידאו)" style="display:none">📡</button>
+  <button id="tuneMovie" onclick="moviePick()" title="להקרין סרטון מהמחשב — לכל הבתים, עם קול">🎬</button><button id="tuneShare" onclick="shareToggle()" title="להשמיע את השיר לכל הבתים (דרך שיחת הווידאו)" style="display:none">📡</button>
   <button id="tuneDance" onclick="danceToggle()" title="הסביבון רוקד עם השיר — שירו איתו והוא ישתולל (הפסקה, לא חלק מהמשחק)"><img src="dancer.webp" alt="ריקוד" width="28" height="28" style="display:block;width:28px;height:28px;object-fit:contain;margin:-4px"></button>
   <button id="tunePrevBtn" onclick="tunePrev()" title="השיר הקודם" style="display:none"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 6v12l-9-6zM8 6H5.5v12H8z"/></svg></button><button id="tuneNextBtn" onclick="tuneNext()" title="השיר הבא" style="display:none"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M5 6v12l9-6zM16 6h2.5v12H16z"/></svg></button>
   <button onclick="tuneSkip(-8)" title="אחורה"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M11.5 6v12L3 12zM21 6v12l-8.5-6z"/></svg></button>
@@ -1129,7 +1141,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v149';
+const APP_VERSION='v150';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -1822,6 +1834,7 @@ async function joinChannel(onReady){
     channel.on('broadcast',{event:'rtc_answer'},({payload})=>{if(payload.target===MY_ID)handleAnswer(payload.from,payload.sid,payload.desc)});
     // A device that just reloaded says hello — if I'm the offering side, build a fresh connection to it
     channel.on('broadcast',{event:'music_share'},({payload})=>onMusicShare(payload));
+    channel.on('broadcast',{event:'movie'},({payload})=>onMovie(payload));
     channel.on('broadcast',{event:'rtc_hello'},({payload})=>{if(payload.from!==MY_ID&&G.started&&MY_ID<payload.from&&window.RTCPeerConnection)loadIce().then(()=>makeOffer(payload.from))});
     channel.on('broadcast',{event:'rtc_ice'},({payload})=>{if(payload.target===MY_ID)handleIce(payload.from,payload.sid,payload.candidate)});
 
@@ -4511,7 +4524,78 @@ function shareMixer(){
         SHARE.micSrc=ctx.createMediaStreamSource(new MediaStream([mt]));SHARE.micSrc.connect(SHARE.dest);SHARE.micTrack=mt}
     return SHARE.track;
 }
-function outgoingAudio(){return SHARE.on?shareMixer():(localStream?localStream.getAudioTracks()[0]:null)}
+function outgoingAudio(){return MOVIE.on&&MOVIE.atrack?MOVIE.atrack:SHARE.on?shareMixer():(localStream?localStream.getAudioTracks()[0]:null)}
+// ── 🎬 a film for everyone: a video file from this computer, shown here in a big window and sent to every home (picture + sound) through the video call ──
+const MOVIE={on:false,url:null,stream:null,vtrack:null,atrack:null,dest:null,src:{},from:null};
+function moviePick(){const f=document.getElementById('movieFile');f.value='';f.click()}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='movieFile'&&e.target.files[0])movieStart(e.target.files[0])});
+function movieStart(file){
+    unlockAudio();movieStop(true);
+    if(SHARE.on)shareStop(true);if(TUNE.playing)tunePause();try{if(DANCE.on)danceStop()}catch(e){}
+    const v=document.getElementById('movieVid'),ov=document.getElementById('movieOv');
+    MOVIE.url=URL.createObjectURL(file);MOVIE.name=file.name.replace(/\.[^.]+$/,'');MOVIE.from=null;
+    v.srcObject=null;v.src=MOVIE.url;v.muted=false;v.controls=true;v.loop=false;
+    document.getElementById('movieTitle').textContent='🎬 '+MOVIE.name;
+    const online=MODE==='online'&&G.started&&channel;
+    const can=!!(v.captureStream||v.mozCaptureStream);
+    document.getElementById('movieNote').textContent=online?(can?'📡 כל הבתים רואים ושומעים את הסרטון. סוגרים ב-✕.':'הדפדפן הזה לא יודע לשלוח סרטון — הוא מוצג רק כאן.'):'';
+    ov.classList.remove('hidden','waiting');
+    v.onended=()=>{document.getElementById('movieNote').textContent='הסרטון הסתיים — סוגרים ב-✕ (או ▶ לראות שוב).'};
+    v.play().catch(()=>{});
+    if(online&&can){
+        MOVIE.on=true;
+        const hook=()=>{try{
+            const st=MOVIE.stream=MOVIE.stream||(v.captureStream?v.captureStream():v.mozCaptureStream());
+            MOVIE.vtrack=st.getVideoTracks()[0]||null;
+            const ctx=getMusicCtx(),a=st.getAudioTracks()[0];
+            if(ctx){if(!MOVIE.dest){MOVIE.dest=ctx.createMediaStreamDestination()}MOVIE.atrack=MOVIE.dest.stream.getAudioTracks()[0];
+                if(a&&MOVIE.src.a!==a){try{MOVIE.src.as&&MOVIE.src.as.disconnect()}catch(e){}MOVIE.src.as=ctx.createMediaStreamSource(new MediaStream([a]));MOVIE.src.as.connect(MOVIE.dest);MOVIE.src.a=a}
+                const mt=localStream&&localStream.getAudioTracks()[0];                 // our microphone too — the others still hear us
+                if(mt&&MOVIE.src.m!==mt){try{MOVIE.src.ms&&MOVIE.src.ms.disconnect()}catch(e){}MOVIE.src.ms=ctx.createMediaStreamSource(new MediaStream([mt]));MOVIE.src.ms.connect(MOVIE.dest);MOVIE.src.m=mt}}
+            else MOVIE.atrack=a||null;
+            Object.values(peers).forEach(p=>applyLocalTracks(p.pc));
+        }catch(e){console.warn('movie',e)}};
+        v.addEventListener('playing',hook);setTimeout(hook,600);
+        rtcSend('movie',{on:1,name:MOVIE.name});
+        clearInterval(MOVIE.ping);MOVIE.ping=setInterval(()=>{if(MOVIE.on)rtcSend('movie',{on:1,name:MOVIE.name})},15000);
+        addLog('🎬 סרטון לכולם: '+MOVIE.name);
+    }
+}
+function movieStop(quiet){
+    const v=document.getElementById('movieVid');
+    if(MOVIE.on){MOVIE.on=false;clearInterval(MOVIE.ping);
+        try{MOVIE.src.as&&MOVIE.src.as.disconnect();MOVIE.src.ms&&MOVIE.src.ms.disconnect()}catch(e){}MOVIE.src={};MOVIE.stream=null;MOVIE.vtrack=null;MOVIE.atrack=null;
+        Object.values(peers).forEach(p=>applyLocalTracks(p.pc));
+        if(!quiet||true)rtcSend('movie',{on:0})}
+    if(v){try{v.pause()}catch(e){}v.removeAttribute('src');v.srcObject=null;v.load&&v.load()}
+    if(MOVIE.url){URL.revokeObjectURL(MOVIE.url);MOVIE.url=null}
+}
+function movieClose(){
+    if(MOVIE.from){MOVIE.hidden=MOVIE.from;MOVIE.from=null;const v=document.getElementById('movieVid');v.srcObject=null}   // a film from another home: just this screen
+    else movieStop(false);
+    document.getElementById('movieOv').classList.add('hidden');
+}
+// another home shows a film: their picture and sound come in the call — here it's shown big
+function onMovie(p){
+    if(!p||p.from===MY_ID)return;
+    const ov=document.getElementById('movieOv'),v=document.getElementById('movieVid');
+    if(p.on){
+        if(MOVIE.hidden===p.from&&MOVIE.hiddenName===p.name)return;                // (closed here — until they start another)
+        MOVIE.hidden=null;MOVIE.hiddenName=p.name;
+        if(MOVIE.on)movieStop(true);
+        if(MOVIE.from===p.from&&!ov.classList.contains('hidden'))return;
+        MOVIE.from=p.from;
+        const tile=document.getElementById('vid_'+p.from);
+        v.removeAttribute('src');v.controls=false;v.muted=true;                      // (the sound already plays through the call)
+        v.srcObject=tile&&tile._stream||null;v.play&&v.play().catch(()=>{});
+        document.getElementById('movieTitle').textContent='🎬 '+(p.name||'סרטון')+' — מ'+peerLabel(p.from);
+        document.getElementById('movieNote').textContent='הסרטון מוקרן מהבית של '+peerLabel(p.from)+'. אפשר לסגור ב-✕ (רק כאן).';
+        ov.classList.toggle('waiting',!(tile&&tile._stream&&tile._stream.getVideoTracks().length));
+        ov.classList.remove('hidden');
+        clearTimeout(MOVIE.wt);MOVIE.wt=setTimeout(()=>ov.classList.remove('waiting'),2500);
+    }else if(MOVIE.from===p.from){MOVIE.from=null;v.srcObject=null;ov.classList.add('hidden')}
+    else if(MOVIE.hidden===p.from){MOVIE.hidden=null}
+}
 function shareToggle(){
     unlockAudio();
     if(MODE!=='online'||!G.started){uiAlert('שיתוף השיר עובד במשחק אונליין — כל הבתים ישמעו אותו בשיחה.');return}
@@ -5464,7 +5548,7 @@ function applyLocalTracks(pc){
     pc.getTransceivers().forEach(tr=>{
         if(tr.stopped||tr.currentDirection==='stopped')return;
         const kind=tr.receiver.track.kind;
-        const t=kind==='audio'?outgoingAudio():(localStream?localStream.getTracks().find(x=>x.kind===kind):null);
+        const t=kind==='audio'?outgoingAudio():(MOVIE.on&&MOVIE.vtrack?MOVIE.vtrack:(localStream?localStream.getTracks().find(x=>x.kind===kind):null));
         tr.direction='sendrecv';
         tr.sender.replaceTrack(t||null).catch(()=>{});
     });
@@ -5692,5 +5776,13 @@ function show(id){document.getElementById(id).classList.remove('hidden');if(id==
 function hide(id){document.getElementById(id).classList.add('hidden')}
 function toggle(id,v){document.getElementById(id).classList.toggle('hidden',!v)}
 </script>
+<div id="movieOv" class="movie-ov hidden" role="dialog" aria-label="סרטון">
+  <div class="movie-card">
+    <div class="movie-top"><span class="movie-title" id="movieTitle">🎬 סרטון</span><button class="movie-x" onclick="movieClose()" title="סגירה">✕</button></div>
+    <div class="movie-screen"><video id="movieVid" playsinline></video><div class="movie-wait" id="movieWait">הסרטון מגיע…</div></div>
+    <div class="movie-note" id="movieNote"></div>
+  </div>
+</div>
+<input type="file" id="movieFile" accept="video/*" style="display:none">
 </body>
 </html>
