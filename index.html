@@ -619,6 +619,7 @@ body:has(#gameScreen:not(.hidden)) .app-copy{display:none}   /* on the home scre
 .mg-bar i{display:block;height:100%;background:linear-gradient(90deg,#ff8a3a,#f5c842);transform-origin:right center}
 .mg-area{flex:1;position:relative;border-radius:12px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;background:radial-gradient(ellipse at 50% 60%,rgba(245,200,66,.07),transparent 70%)}
 .mg-foot{min-height:30px;text-align:center;color:var(--text);font-size:1.1rem;padding-top:6px}
+.mg-big small{display:block;font-size:.5em;color:var(--text);margin-top:.4em}
 .mg-big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Secular One',sans-serif;font-size:clamp(1.6rem,5vw,3rem);color:var(--gold);text-shadow:0 3px 14px rgba(0,0,0,.6);pointer-events:none;padding:0 20px;z-index:5;animation:mgPop .35s ease-out}
 .mg-ready{color:#fff}
 @keyframes mgPop{from{transform:scale(.6);opacity:0}}
@@ -1153,7 +1154,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v153';
+const APP_VERSION='v154';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -2701,8 +2702,14 @@ function mgStart(mode){
 }
 function mgCancel(){if(!MG.open)return;mgClear();if(MG.onClose){MG.onClose();MG.onClose=null}MG.open=false;mgEl('mg').classList.remove('show');resetSpinUI();refreshSpinUI()}
 // the game ended: show how it went for a moment, then the dreidel flies with that strength
-function mgFinish(power,text){
+function mgFinish(power,text,played){
     if(!MG.open||MG.done)return;MG.done=true;mgClear();
+    if(played===false){                                   // nothing was really done → no spin and no result; the turn waits
+        const area=mgEl('mgArea'),big=document.createElement('div');big.className='mg-big';
+        big.innerHTML=G2('😴 לא שיחקת — אין סיבוב','😴 לא שיחקת — אין סיבוב')+'<small>'+G2('אפשר לנסות שוב, או לבחור דרך אחרת לסובב','אפשר לנסות שוב, או לבחור דרך אחרת לסובב')+'</small>';
+        big.style.flexDirection='column';area.appendChild(big);playSfx(pick(SFX.click),{vol:.4,rate:.6});
+        setTimeout(()=>{MG.open=false;MG.done=false;mgEl('mg').classList.remove('show');if(MG.onClose){MG.onClose();MG.onClose=null}resetSpinUI();refreshSpinUI()},2200);
+        return}
     const area=mgEl('mgArea'),big=document.createElement('div');big.className='mg-big';big.textContent=text;area.appendChild(big);
     playSfx(pick(power>.6?SFX.gimel:SFX.he),{vol:.5});
     const mode=MG.mode;
@@ -2738,7 +2745,7 @@ function mgCoins(area){
             area.appendChild(c);setTimeout(()=>{if(!c.dataset.hit){c.classList.add('gone');setTimeout(()=>c.remove(),250)}},1150);
             mgLater(spawn,330+Math.random()*120);
         };spawn();
-        mgTimed(DUR,null,()=>mgFinish(Math.max(.15,Math.min(1,caught/12)),`🪙 ${caught} מטבעות!`));
+        mgTimed(DUR,null,()=>mgFinish(Math.max(.15,Math.min(1,caught/12)),`🪙 ${caught} מטבעות!`,caught>0));
     });
 }
 
@@ -2750,7 +2757,7 @@ function mgRace(area){
         :G2('לחץ לסירוגין: לחצן שמאלי, לחצן ימני, שמאלי, ימני… מהר! (הזמן מתחיל בלחיצה הראשונה)','לחצי לסירוגין: לחצן שמאלי, לחצן ימני, שמאלי, ימני… מהר! (הזמן מתחיל בלחיצה הראשונה)');
     const hit=side=>{
         if(MG.done)return;
-        if(!started){started=true;mgTimed(DUR,null,()=>mgFinish(Math.max(.15,Math.min(1,n/26)),`⚡ ${n} לחיצות!`))}
+        if(!started){started=true;mgTimed(DUR,null,()=>mgFinish(Math.max(.15,Math.min(1,n/26)),`⚡ ${n} לחיצות!`,n>=3))}
         mgEl(side?'mgR':'mgL').classList.add('on');setTimeout(()=>mgEl(side?'mgR':'mgL')?.classList.remove('on'),90);
         if(side===last)return;                       // the same button twice does not count
         last=side;n++;mgEl('mgCount').textContent=n;playSfx(pick(SFX.click),{vol:.35,rate:1+Math.min(.6,n/40)});
@@ -2768,8 +2775,9 @@ function mgDrum(area){
     let BEAT=600;const N=8,COUNT=4,ROLL=3000;let t0=0,hits=new Array(N).fill(0),extra=0,withMusic=false,phase='wait',roll=[],rollEnd=0;
     area.innerHTML=`<div class="mga-drums"><div class="drm" id="drmR"><span>🥁</span><b>ימין</b></div><div class="mg-words" id="mgWords"></div><div class="drm" id="drmL"><span>🥁</span><b>שמאל</b></div></div>
         <div class="mg-beats" id="mgBeats">${'<i></i>'.repeat(N)}</div><div class="drm-roll hidden" id="drmRoll"><i id="drmRollFill"></i></div><div class="drm-cheer" id="drmCheer"></div>`;
-    mgEl('mgFoot').textContent=G2('ספור 1-2-3-4, ואז תופף על התוף שנדלק — ימין או שמאל. בסוף: תיפוף מהיר! (חיצים ← → או לחיצה על צד המסך)','ספרי 1-2-3-4, ואז תופפי על התוף שנדלק — ימין או שמאל. בסוף: תיפוף מהיר! (חיצים ← → או לחיצה על צד המסך)');
-    const words=['סְבִי','בוֹן','סוֹב','סוֹב','סוֹב','חֲנֻכָּה','חַג','טוֹב'];
+    mgEl('mgFoot').innerHTML=G2('<b>① מקשיבים</b> לארבע פעימות · <b>② מתופפים</b> על התוף שנדלק, בדיוק כשהוא מהבהב · <b>③ תיפוף מהיר</b> ימין-שמאל<br>מתופפים: לחיצה בצד ימין / שמאל של המסך, או החיצים → ←',
+        '<b>① מקשיבים</b> לארבע פעימות · <b>② מתופפים</b> על התוף שנדלק, בדיוק כשהוא מהבהב · <b>③ תיפוף מהיר</b> ימין-שמאל<br>מתופפים: לחיצה בצד ימין / שמאל של המסך, או החיצים → ←');
+    const words=new Array(N).fill(0);
     const side=i=>i%2===0?'R':'L';                       // right first (as we read), then left, and so on
     const beatAt=i=>t0+(COUNT+i)*BEAT;
     const drum=x=>mgEl(x==='R'?'drmR':'drmL');
@@ -2777,8 +2785,9 @@ function mgDrum(area){
     const cheer=(t,cls)=>{const c=mgEl('drmCheer');if(!c)return;c.textContent=t;c.className='drm-cheer show '+(cls||'')};
     const pulse=(i,count)=>{
         playSfx(pick(SFX.tick),{vol:(count?.45:.6)*(withMusic?.55:1),rate:count?1.5:1});
-        if(count){flash('R','beat');flash('L','beat');mgEl('mgWords').textContent=String(i+1);return}
-        phase='beats';mgEl('mgWords').textContent=words[i];mgEl('mgBeats').children[i].classList.add('now');
+        if(count){flash('R','beat');flash('L','beat');mgEl('mgWords').textContent=String(i+1);if(!i)cheer(G2('① הקשב לקצב… 1, 2, 3, 4','① הקשיבי לקצב… 1, 2, 3, 4'),'');return}
+        if(!i)cheer(G2('② עכשיו! תופף על התוף שנדלק','② עכשיו! תופפי על התוף שנדלק'),'');
+        phase='beats';mgEl('mgWords').textContent=side(i)==='R'?'ימין ←':'→ שמאל';mgEl('mgBeats').children[i].classList.add('now');
         ['R','L'].forEach(x=>drum(x).classList.toggle('lit',x===side(i)));flash(side(i),'beat');
     };
     const hit=x=>{
@@ -2824,13 +2833,13 @@ function mgDrum(area){
         // a song is playing → drum in its beat
         const mb=musicBeat();let first=performance.now()+150;
         if(mb){let p=mb.period;while(p<420)p*=2;while(p>900)p/=2;BEAT=p;first=mb.next;while(first<performance.now()+120)first+=mb.period;withMusic=true;
-            cheer('🎶 בקצב של השיר!','')}
+            cheer('🎶 הקצב לפי השיר שמתנגן','')}
         t0=first;phase='count';const d0=first-performance.now();
         for(let i=0;i<COUNT;i++)mgLater(()=>pulse(i,true),d0+i*BEAT);
         for(let i=0;i<N;i++)mgLater(()=>pulse(i,false),d0+(COUNT+i)*BEAT);
         // then — the drum roll
         mgLater(()=>{phase='roll';roll=[];rollEnd=performance.now()+ROLL;['R','L'].forEach(x=>drum(x).classList.add('lit'));
-            mgEl('mgWords').textContent='🥁🥁🥁';mgEl('drmRoll').classList.remove('hidden');cheer(G2('עכשיו מהר! ימין-שמאל-ימין-שמאל!','עכשיו מהר! ימין-שמאל-ימין-שמאל!'),'');
+            mgEl('mgWords').textContent='🥁🥁🥁';mgEl('drmRoll').classList.remove('hidden');cheer('③ עכשיו מהר! ימין-שמאל-ימין-שמאל!','');
             playSfx('he1',{vol:.5});requestAnimationFrame(rollTick)},d0+(COUNT+N)*BEAT+200);
         mgTimed(d0+(COUNT+N)*BEAT+200+ROLL+300,null,()=>{
             phase='done';
@@ -2838,7 +2847,7 @@ function mgDrum(area){
             let alt=0;for(let i=1;i<roll.length;i++)if(roll[i][1]!==roll[i-1][1])alt++;
             const rate=roll.length/(ROLL/1000),rollSc=Math.min(1,(rate/7)*(.6+.4*(roll.length>1?alt/(roll.length-1):0)));   // fast, and right-left in turn
             const power=Math.max(.15,Math.min(1,beat*.55+rollSc*.5));
-            mgFinish(power,`🥁 ${good}/${N} בקצב · תיפוף ${rate.toFixed(1)} בשנייה`+(rollSc>.85?' — מתופף אמיתי!':''));
+            mgFinish(power,`🥁 ${good}/${N} בקצב · תיפוף ${rate.toFixed(1)} בשנייה`+(rollSc>.85?' — מתופף אמיתי!':''),hits.some(v=>v>0)||roll.length>=3);
         });
     },500);
 }
@@ -2880,7 +2889,7 @@ function mgCandles(area,nightMode){
                 const sm=document.createElement('span');sm.className='smoke';el.appendChild(sm);setTimeout(()=>sm.remove(),1200)}}
         MG.raf2=requestAnimationFrame(burnLoop)};
     const light=el=>{const c=el.dataset.c;el.classList.remove('wrong','out');el.classList.add('lit');if(nightMode&&c!=='s'){oil[c]={at:performance.now(),out:false};el.style.setProperty('--oil',1)}};
-    const finishPartial=()=>{const lit=k;mgFinish(Math.max(.15,lit/ORDER.length*.5),lit?`🕯️ ${lit} מתוך ${ORDER.length} דלקו`:(nightMode?'🕎 החנוכייה לא דלקה הפעם':'🕯️ הנרות לא דלקו הפעם'))};
+    const finishPartial=()=>{const lit=k;if(!lit){mgFinish(0,'',false);return}mgFinish(Math.max(.15,lit/ORDER.length*.5),lit?`🕯️ ${lit} מתוך ${ORDER.length} דלקו`:(nightMode?'🕎 החנוכייה לא דלקה הפעם':'🕯️ הנרות לא דלקו הפעם'))};
     const bad=c=>{c.classList.remove('wrong');void c.offsetWidth;c.classList.add('wrong');wrong++;clearTimeout(c._w);c._w=setTimeout(()=>c.classList.remove('wrong'),1100);
         playSfx(pick(SFX.click),{vol:.4,rate:.6});if(nightMode&&wrong>=3)mark(true)};
     const down=e=>{
@@ -2948,6 +2957,7 @@ function mgLetter(area){
         const acc=Math.min(1,cov/.75)*Math.pow(Math.min(1,inside/.85),1.5);
         const score=acc*(sec<6?1.1:sec<10?1:.9);
         const pct=Math.round(100*acc);
+        if(pct<5){mgFinish(0,'',false);return}                                  // nothing drawn on the letter
         mgFinish(Math.max(.15,Math.min(1,score)),pct>=85?`✍️ ${L} מושלמת! ${pct}%`:pct>=55?`✍️ ${L} יפה! ${pct}%`:`✍️ ${pct}% — ${G2('נסה','נסי')} בפעם הבאה לעבור על כל האות`);
     }
     mgEl('mgDone').onclick=()=>finish();
