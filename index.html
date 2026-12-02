@@ -706,6 +706,17 @@ body.circle-armed{touch-action:none}
 ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
 .acc-all{max-height:280px;overflow-y:auto;margin-top:4px}
 .acc-chk{cursor:pointer;gap:8px}.acc-chk.on span{color:#8fe28f}
+.rm-pair{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
+.rm-card{position:relative;background:#14203a;color:#fff;border:1px solid var(--gold);border-radius:16px;padding:18px 22px;width:min(380px,92vw);text-align:center;direction:rtl}
+.rm-card h3{margin:0 0 8px;color:var(--gold)}.rm-card ol{text-align:right;margin:0 0 10px;padding-right:20px;font-size:.9rem;line-height:1.6}
+.rm-qr{background:#fff;border-radius:10px;padding:8px;width:220px;height:220px;margin:0 auto;display:flex;align-items:center;justify-content:center;color:#333;font-size:.8rem}
+.rm-qr svg{width:100%;height:100%}.rm-link{font-size:.8rem;margin-top:8px;color:var(--text-dim)}.rm-link b{color:#fff;user-select:all}
+.rm-status{margin-top:10px;font-weight:600}.rm-status.ok{color:#8fe28f}
+.rm-x{position:absolute;top:8px;left:10px;background:none;border:none;color:#fff;font-size:1.2rem;cursor:pointer}
+.rm-phone{position:fixed;inset:0;z-index:99000;background:radial-gradient(circle at 50% 30%,#22345c,#0b1428);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;direction:rtl}
+.rm-phone h2{margin:0;color:var(--gold)}.rm-dreidel{transition:transform .12s}.rm-dreidel img{height:170px;display:block}.rm-dreidel.ready{filter:drop-shadow(0 0 18px #f5c842)}
+.rm-dreidel.spin{animation:rmSpin .5s linear 3}@keyframes rmSpin{to{transform:rotate(360deg)}}
+.rm-msg{font-size:1.25rem;min-height:3em;max-width:340px}.rm-go{font-size:1.3rem;padding:14px 34px}.rm-back{color:var(--text-dim);font-size:.85rem}
 #upPanel{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:9000;background:#fff;color:#1a2a4a;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);padding:14px 18px;width:min(380px,90vw);direction:rtl;font-size:15px;text-align:center}
 #upPanel .up-name{margin:8px 0 6px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #upPanel .up-bar{height:12px;background:#e3e8f2;border-radius:6px;overflow:hidden}
@@ -922,7 +933,7 @@ body.circle-armed{touch-action:none}
                     <button data-m="hold">🎯 החזק ושחרר</button>
                     <button data-m="clap">👏 מחיאות כפיים</button>
                     <button data-m="sing">🎤 שירה</button>
-                    <button data-m="shake" class="touch-only">📳 נענוע</button>
+                    <button data-m="shake"><span class="m-desk">📳 נענוע טלפון</span><span class="m-touch">📳 נענוע</span></button>
                     <button data-m="letter">✍️ ציור אות</button>
                     <button data-m="drum">🥁 תיפוף</button>
                     <button data-m="race">⚡ מירוץ לחצנים</button>
@@ -1157,7 +1168,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v157';
+const APP_VERSION='v158';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -2629,7 +2640,7 @@ document.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){if(pressA
 //   shake  — shake the phone
 var IS_TOUCH=!!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches);
 const SPIN_MODES=['circle','wheel','flick','taps','hold','clap','sing','shake','letter','drum','race','coins','candles','nights'];
-function spinMode(){let m=lsGet('dreidel_spinmode')||'circle';if(m==='shake'&&!IS_TOUCH||m==='wheel'&&IS_TOUCH)m='circle';return SPIN_MODES.includes(m)?m:'circle'}
+function spinMode(){let m=lsGet('dreidel_spinmode')||'circle';if(m==='wheel'&&IS_TOUCH)m='circle';return SPIN_MODES.includes(m)?m:'circle'}
 const PROMPTS={
     circle:()=>CIRCLE.armed?(IS_TOUCH?G2('🌀 עכשיו סובב את האצבע במעגלים, בכל מקום על המסך... ועזוב!','🌀 עכשיו סובבי את האצבע במעגלים, בכל מקום על המסך... ועזבי!')
                            :G2('🌀 עכשיו סובב את העכבר במעגלים, בכל מקום על המסך... ועצור!','🌀 עכשיו סובבי את העכבר במעגלים, בכל מקום על המסך... ועצרי!'))
@@ -2637,7 +2648,8 @@ const PROMPTS={
     flick:()=>IS_TOUCH?G2('✊ החלק את הסביבון מהר הצידה','✊ החליקי את הסביבון מהר הצידה'):G2('✊ תפוס את הסביבון בעכבר ומשוך מהר הצידה','✊ תפסי את הסביבון בעכבר ומשכי מהר הצידה'),
     taps:()=>G2('👆 לחץ 3 פעמים מהר על "סובב!"','👆 לחצי 3 פעמים מהר על "סובב!"')+(IS_TOUCH?'':' (או רווח)'),
     hold:()=>G2('🎯 החזק את "סובב!" — ושחרר בשיא','🎯 החזיקי את "סובב!" — ושחררי בשיא'),
-    shake:()=>G2('📳 נער את הטלפון!','📳 נערי את הטלפון!'),
+    shake:()=>IS_TOUCH?G2('📳 נער את הטלפון!','📳 נערי את הטלפון!')
+        :rmPhoneOn()?G2('📳 נער את הטלפון!','📳 נערי את הטלפון!')+' (הטלפון מחובר ✔)':'📱 לחצו כאן כדי לחבר טלפון — ואז מנערים אותו',
     wheel:()=>G2('🖱️ גלגל את גלגלת העכבר מהר... ועצור!','🖱️ גלגלי את גלגלת העכבר מהר... ועצרי!'),
     letter:()=>G2('✍️ לחץ "התחל!" וצייר את האות שתופיע','✍️ לחצי "התחילי!" וציירי את האות שתופיע'),
     drum:()=>G2('🥁 לחץ "התחל!" ותופף בקצב','🥁 לחצי "התחילי!" ותופפי בקצב'),
@@ -2686,12 +2698,13 @@ function fitDreidel(needBtn){
         if(r.bottom>innerHeight||r.top<0)b.scrollIntoView({block:'nearest',behavior:'smooth'})}
 }
 window.addEventListener('resize',()=>{refreshSpinUI.key='';refreshSpinUI()});
-document.getElementById('spinPrompt').addEventListener('click',()=>{const m=spinMode();if(m==='clap'&&!MIC.on)micStart().then(refreshSpinUI);if(m==='sing')singButton()});
+document.getElementById('spinPrompt').addEventListener('click',()=>{const m=spinMode();if(m==='shake'&&!IS_TOUCH){rmPairOpen();return}if(m==='clap'&&!MIC.on)micStart().then(refreshSpinUI);if(m==='sing')singButton()});
 document.getElementById('spinModes').addEventListener('click',e=>{
     const b=e.target.closest('button[data-m]');if(!b)return;
     if(b.dataset.m==='clap'&&!MIC.on)micStart().then(refreshSpinUI);
     if(b.dataset.m!=='clap'&&MIC.on){if(SING.armed)singArm(false);if(!SING.on)micStop()}   // the mic is not needed in this mode → close it
     lsSet('dreidel_spinmode',b.dataset.m);playClickSound();resetSpinUI();refreshSpinUI();
+    if(b.dataset.m==='shake'&&!IS_TOUCH){rmHostStart();if(!rmPhoneOn())rmPairOpen()}
     if(b.dataset.m==='shake'){try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function')DeviceMotionEvent.requestPermission().catch(()=>{})}catch(_){}}
 });
 setInterval(refreshSpinUI,500); // cheap safety net (turn changes online, modal closes, …)
@@ -3004,7 +3017,7 @@ function modesOff(){try{return JSON.parse(lsGet('dreidel_modes_off')||'[]')}catc
 function applyModeVisibility(){
     const off=modesOff();
     document.querySelectorAll('#spinModes button[data-m]').forEach(b=>b.classList.toggle('m-off',off.includes(b.dataset.m)));
-    if(off.includes(spinMode())){const first=SPIN_MODES.find(m=>!off.includes(m)&&(m!=='shake'||IS_TOUCH)&&(m!=='wheel'||!IS_TOUCH));if(first){lsSet('dreidel_spinmode',first);resetSpinUI()}}
+    if(off.includes(spinMode())){const first=SPIN_MODES.find(m=>!off.includes(m)&&(m!=='wheel'||!IS_TOUCH));if(first){lsSet('dreidel_spinmode',first);resetSpinUI()}}
     const box=mgEl('modeChecks');if(!box)return;
     if(!box.children.length){
         box.innerHTML=SPIN_MODES.map(m=>`<label class="sound-toggle"><input type="checkbox" data-mm="${m}"> ${MODE_NAMES[m]}</label>`).join('');
@@ -3873,6 +3886,97 @@ function showReaction(emo,from){
         else peak=Math.max(peak,m);
     });
 })();
+// ── 📱 The phone as a remote: shake the phone, the dreidel on the computer spins ──
+// The computer opens a small private channel "room_rm<CODE>"; the phone opens the game with ?rm=<CODE> (QR),
+// logs in (any approved account), and sends its shakes. The computer only spins when it is really its turn.
+const RM={code:null,ch:null,seen:0,phoneCh:null,isPhone:false,st:null,lastKey:''};
+function rmPhoneOn(){return RM.seen&&Date.now()-RM.seen<12000}
+function rmCode(){let c=ssGet('dreidel_rm');if(!c){const a='ABCDEFGHJKLMNPRSTUVWXYZ23456789';c='';for(let i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];ssSet('dreidel_rm',c)}return c}
+function rmLink(){return location.origin+location.pathname+'?rm='+RM.code}
+async function rmChannel(code){
+    const c=sbClient();if(!c)throw new Error('no server');
+    if(!AUTH.bypass){try{const tok=await sbToken();if(c.realtime&&c.realtime.setAuth)await c.realtime.setAuth(tok)}catch(e){}}
+    return c.channel('room_rm'+code,{config:{private:!AUTH.bypass,broadcast:{self:false}}});
+}
+function rmSend(ch,payload){try{ch&&ch.send({type:'broadcast',event:'rm',payload})}catch(e){}}
+function rmState(){const cp=G.players&&G.players[G.currentTurn];
+    return{t:'st',can:!!(canSpinNow()&&!charging&&spinMode()==='shake'),name:cp?cp.name:'',playing:!document.getElementById('gameScreen').classList.contains('hidden')&&!G.over,mode:spinMode()}}
+async function rmHostStart(){
+    if(RM.ch||IS_TOUCH)return;RM.code=rmCode();
+    try{RM.ch=await rmChannel(RM.code)}catch(e){RM.ch=null;return}
+    RM.ch.on('broadcast',{event:'rm'},({payload:m})=>{
+        if(!m||m.from!=='phone')return;
+        const was=rmPhoneOn();RM.seen=Date.now();
+        if(m.t==='hello'){if(spinMode()!=='shake'){lsSet('dreidel_spinmode','shake');resetSpinUI()}
+            if(!was)floatText(document.body,'📱 הטלפון מחובר — מנערים!','plus');rmPairDone()}
+        if(m.t==='shake'&&spinMode()==='shake'&&canSpinNow()&&!charging){spinFromInput(Math.max(.08,Math.min(1,+m.p||.5)),'shake');rmSend(RM.ch,{t:'spun'})}
+        rmSend(RM.ch,rmState());refreshSpinUI();
+    }).subscribe();
+}
+function rmHostTick(){if(!RM.ch||!rmPhoneOn())return;const st=rmState(),k=JSON.stringify(st);if(k!==RM.lastKey){RM.lastKey=k;rmSend(RM.ch,st)}}
+setInterval(rmHostTick,700);
+function rmLoadQR(){return window.qrcode?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+async function rmPairOpen(){
+    await rmHostStart();if(!RM.code)RM.code=rmCode();
+    let ov=document.getElementById('rmPair');if(ov)ov.remove();
+    ov=document.createElement('div');ov.id='rmPair';ov.className='rm-pair';
+    ov.innerHTML=`<div class="rm-card"><button class="rm-x" onclick="this.closest('.rm-pair').remove()" aria-label="סגור">✕</button>
+        <h3>📱 חיבור טלפון לסביבון</h3>
+        <ol><li>סורקים את הקוד במצלמה של הטלפון</li><li>בטלפון: נכנסים לחשבון (אם צריך) ולוחצים <b>"התחבר"</b></li><li>מנערים את הטלפון — והסביבון כאן מסתובב!</li></ol>
+        <div class="rm-qr" id="rmQr">טוען קוד…</div>
+        <div class="rm-link">או פותחים בטלפון: <b dir="ltr">${esc(rmLink().replace(/^https?:\/\//,''))}</b></div>
+        <div class="rm-status" id="rmStatus">${rmPhoneOn()?'✔ הטלפון מחובר':'⏳ מחכה לטלפון…'}</div></div>`;
+    ov.addEventListener('click',e=>{if(e.target===ov)ov.remove()});document.body.appendChild(ov);
+    try{await rmLoadQR();const q=qrcode(0,'M');q.addData(rmLink());q.make();document.getElementById('rmQr').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true})}
+    catch(e){const el=document.getElementById('rmQr');if(el)el.textContent='(הקוד לא נטען — אפשר להקליד את הכתובת שלמטה)'}
+}
+function rmPairDone(){const st=document.getElementById('rmStatus');if(!st)return;st.textContent='✔ הטלפון מחובר! מנערים…';st.classList.add('ok');setTimeout(()=>{const o=document.getElementById('rmPair');if(o)o.remove()},1600)}
+
+// the phone side
+(function rmPhoneInit(){
+    const code=(new URLSearchParams(location.search).get('rm')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    if(code.length<4)return;RM.isPhone=true;RM.code=code;
+    const ov=document.createElement('div');ov.id='rmPhone';ov.className='rm-phone';
+    ov.innerHTML=`<h2>📳 שלט סביבון</h2><div class="rm-dreidel" id="rmDr"><img src="dreidel.webp" alt="סביבון"></div>
+        <div class="rm-msg" id="rmMsg">הטלפון ישמש לסיבוב הסביבון שעל המחשב.</div>
+        <button class="btn btn-gold rm-go" id="rmGo" onclick="rmPhoneConnect()">📱 התחבר</button>
+        <button class="btn btn-outline btn-sm rm-tap hidden" id="rmTap" onclick="rmPhoneSend(.6)">👆 אין חיישן? לחצו כאן לסיבוב</button>
+        <a class="rm-back" href="${location.pathname}">חזרה למשחק הרגיל</a>`;
+    const put=()=>document.body.appendChild(ov);if(document.body)put();else addEventListener('DOMContentLoaded',put);
+})();
+async function rmPhoneConnect(){
+    const msg=document.getElementById('rmMsg'),go=document.getElementById('rmGo');
+    try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();RM.noMotion=r!=='granted'}}catch(e){}   // (Android needs no permission; if refused — the tap button still works)
+    try{if(navigator.wakeLock)RM.lock=await navigator.wakeLock.request('screen')}catch(e){}
+    go.disabled=true;msg.textContent='מתחבר…';
+    try{RM.phoneCh=await rmChannel(RM.code)}catch(e){msg.textContent='אין חיבור לשרת. בדקו אינטרנט ונסו שוב.';go.disabled=false;return}
+    RM.phoneCh.on('broadcast',{event:'rm'},({payload:m})=>{
+        if(!m)return;RM.heard=Date.now();
+        if(m.t==='st'){const was=RM.st&&RM.st.can;RM.st=m;rmPhoneUI();if(m.can&&!was)try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}}
+        if(m.t==='spun'){msg.textContent='🌀 מסתובב!';document.getElementById('rmDr').classList.add('spin');setTimeout(()=>document.getElementById('rmDr').classList.remove('spin'),1500)}
+    }).subscribe(s=>{if(s==='SUBSCRIBED'){go.classList.add('hidden');document.getElementById('rmTap').classList.remove('hidden');
+        msg.textContent='✔ מחובר! מחכים למחשב…'+(RM.noMotion?' (אין גישה לחיישן — אפשר ללחוץ על הכפתור)':'');rmSend(RM.phoneCh,{t:'hello',from:'phone'})}
+        else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){msg.textContent='החיבור נכשל — האם נכנסתם לחשבון מאושר? נסו שוב.';go.disabled=false}});
+    setInterval(()=>{rmSend(RM.phoneCh,{t:'ping',from:'phone'});
+        if(RM.heard&&Date.now()-RM.heard>15000){msg.textContent='⚠️ אין קשר עם המחשב — האם המשחק פתוח שם? (בחרו שם 📳 נענוע טלפון)'}},4000);
+    let last=0,peak=0,win=null;
+    window.addEventListener('devicemotion',e=>{
+        let m=0;const a=e.acceleration;
+        if(a&&(a.x||a.y||a.z))m=Math.hypot(a.x||0,a.y||0,a.z||0);
+        else{const g=e.accelerationIncludingGravity||{};m=Math.max(0,Math.hypot(g.x||0,g.y||0,g.z||0)-9.8)}
+        if(m>6){const d=document.getElementById('rmDr');d.style.transform=`rotate(${(Math.random()-.5)*Math.min(40,m*2)}deg)`}
+        if(m<15||performance.now()-last<2500)return;
+        if(!win){peak=m;win=setTimeout(()=>{win=null;last=performance.now();rmPhoneSend((peak-12)/25)},250)}else peak=Math.max(peak,m);
+    });
+}
+function rmPhoneSend(p){
+    const msg=document.getElementById('rmMsg');
+    if(RM.st&&!RM.st.can){msg.textContent=RM.st.playing?'⏳ עוד לא התור שלכם במחשב — חכו לרטט':'⏳ המשחק במחשב עוד לא התחיל';return}
+    rmSend(RM.phoneCh,{t:'shake',p:Math.max(.08,Math.min(1,p)),from:'phone'});try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+}
+function rmPhoneUI(){const st=RM.st,msg=document.getElementById('rmMsg');if(!st||!msg)return;
+    msg.textContent=!st.playing?'⏳ מחכים שהמשחק במחשב יתחיל…':st.mode!=='shake'?'במחשב בחרו "📳 נענוע טלפון" מתחת לסביבון':st.can?`🎯 ${st.name} — נערו עכשיו!`:'⏳ מחכים לתור…';
+    document.getElementById('rmDr').classList.toggle('ready',!!st.can)}
 function toggleFullscreen(){
     const d=document,el=d.documentElement;
     if(!d.fullscreenElement&&!d.webkitFullscreenElement){(el.requestFullscreen||el.webkitRequestFullscreen||(()=>{})).call(el)}
