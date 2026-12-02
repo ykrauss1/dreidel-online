@@ -1178,7 +1178,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v160';
+const APP_VERSION='v161';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3539,6 +3539,8 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
          const duoOn=!DANCERS_OFF.includes('duo'),alone=['guy','kids','old'].every(x=>DANCERS_OFF.includes(x));
          if(!(on&&duoOn&&el>=(alone?0:6))){D.start=null}else if(D.start==null)D.start=n+(alone?0:4);
          const t=D.start==null||n<D.start?-1:(n-D.start)%(alone?28:48),T=t+ph,act=t>=0&&t<26;   // (on their own — the act comes round again soon)
+         const cycN=D.start==null?0:Math.floor((n-D.start)/(alone?28:48)),dir=cycN%2?-1:1;            // every other round they come in from the other side
+         const exitStyle=['roll','dive','mix'][((cycN%3)+3)%3];                                         // and leave with a somersault, a dive — or one of each
          for(const k of ['tall','short']){const f=D[k];if(!f.el)continue;
             if(f.el.classList.contains('on')!==act)f.el.classList.toggle('on',act);
             if(!act)continue;
@@ -3553,7 +3555,15 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
             else if(T<18){const q=(T-16)/2;x=lerp(close,apart,ease(q*1.6));pose='bump';sx=tall?1:-1;                         // bump!
                 y=-H*.12*Math.sin(Math.min(1,q*1.6)*Math.PI);rot=(tall?-10:10)*Math.sin(Math.min(1,q*1.6)*Math.PI)}
             else if(T<20){x=apart;pose='open';y=-H*.05*Math.abs(Math.sin(T*Math.PI*2))}                                        // a good laugh
-            else{x=lerp(apart,exit-(tall?0:H*.4),(T-20)/6);sx=t%2?1:-1;y=-H*.03*Math.sin(ph*Math.PI)}                        // and off they go
+            else{const q=Math.min(1,(T-20)/6),side=tall?-1:1,out=side*(W2+H*.9),how=exitStyle==='mix'?(tall?'dive':'roll'):exitStyle;   // each one off his own side
+                if(how==='roll'){                                                                  // 🤸 a somersault — rolling over and over, off the screen
+                    const a=Math.min(1,q/.15);x=q<.15?apart:lerp(apart,out,Math.pow((q-.15)/.85,1.25));pose=q<.15?'bump':'step';sx=side;
+                    y=q<.15?-H*.06*a:-H*.16*Math.abs(Math.sin((q-.15)/.85*3*Math.PI));rot=side*(q<.15?8*a:360*3*((q-.15)/.85))}
+                else{                                                                              // 🏊 a dive — a short run, arms up, and head first into the "pool"
+                    const run=.35,mid=apart+(out-apart)*.3;
+                    if(q<run){x=lerp(apart,mid,q/run);sx=side;pose='step';y=-H*.04*Math.abs(Math.sin(q/run*3*Math.PI))}
+                    else{const u=(q-run)/(1-run);x=lerp(mid,out,u);sx=side;pose='bump';
+                        y=-H*.55*Math.sin(Math.min(1,u*1.25)*Math.PI)+(u>.8?H*1.4*(u-.8):0);rot=side*lerp(0,125,ease(u*1.1))}}}
             if(f.pose!==pose){f.pose=pose;(f.im=f.im||f.el.querySelector('.duo-img')).src=f.img[pose].src;
                 const kp=DUO_KIP[k+'_'+pose],hat=f.hat=f.hat||f.el.querySelector('.duo-hat');
                 if(kp&&hat){hat.style.left=kp.x+'%';hat.style.top=kp.y+'%';hat.style.transform=`rotate(${kp.a}deg)`}}
@@ -3574,6 +3584,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
                 const fl=hat.querySelector('.dh-flame');if(fl)fl.style.rotate=phi.toFixed(1)+'deg';
                 const fg=hat.querySelector('.dh-flag');if(fg){fg.style.setProperty('--flap',Math.max(.25,1.1-f.sv/700).toFixed(2)+'s');
                     fg.style.rotate=(sx*Math.max(-12,Math.min(12,-f.lv*.03))).toFixed(1)+'deg';fg.style.transformOrigin='50% 100%'}}}
+            x*=dir;sx*=dir;rot*=dir;
             f.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scaleX(${sx})`;
          }}
     }
