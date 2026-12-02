@@ -1154,7 +1154,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v154';
+const APP_VERSION='v155';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -1166,7 +1166,7 @@ let JOIN_TIMER=null;
 
 // ── Avatar + question level for every player ──
 const AVATARS=['🦁','🐻','🦊','🐼','🐸','🦄','🐯','🐨','🐵','🐧','🦉','🐙','🐰','🐶','🐱','🐢','🦒','🐬'];
-const LEVELS={1:'👶 קל',2:'🧒 בינוני',3:'🎓 קשה'};
+const LEVELS={1:'👶 קטן (עד 7)',2:'🧒 ילד (8-12)',3:'🧑 גדול / מבוגר'};
 function safeAvatar(a){return AVATARS.includes(a)?a:AVATARS[Math.floor(Math.random()*AVATARS.length)]}
 function safeLevel(l){l=+l;return l>=1&&l<=3?l:2}
 // turn every <span class="persona"> into [avatar button][level select]
@@ -1174,7 +1174,7 @@ function initPersonas(root){
     (root||document).querySelectorAll('.persona:not(.ready)').forEach(sp=>{
         sp.classList.add('ready');
         const ai=(+sp.dataset.av||0)%AVATARS.length,lv=safeLevel(sp.dataset.lvl||2);
-        sp.innerHTML=`<button type="button" class="av-btn" title="לחיצה מחליפה דמות">${AVATARS[ai]}</button><select class="lvl-sel" title="רמת שאלות החנוכה">${[1,2,3].map(l=>`<option value="${l}" ${l===lv?'selected':''}>${LEVELS[l]}</option>`).join('')}</select>`;
+        sp.innerHTML=`<button type="button" class="av-btn" title="לחיצה מחליפה דמות">${AVATARS[ai]}</button><select class="lvl-sel" title="גיל — קובע את קושי השאלות ואת המשחקונים (ציור אות או מילה)">${[1,2,3].map(l=>`<option value="${l}" ${l===lv?'selected':''}>${LEVELS[l]}</option>`).join('')}</select>`;
         sp.querySelector('.av-btn').onclick=e=>{const b=e.currentTarget;b.textContent=AVATARS[(AVATARS.indexOf(b.textContent)+1)%AVATARS.length];
             b.animate&&b.animate([{transform:'scale(1.4) rotate(-15deg)'},{transform:'none'}],{duration:250});saveSettings()};
         sp.querySelector('.lvl-sel').onchange=()=>saveSettings();
@@ -2915,12 +2915,19 @@ function mgCandles(area,nightMode){
 
 // ── ✍️ draw the letter: a big dotted letter — go over it with the mouse held down. Accurate and complete = strong spin ──
 function mgLetter(area){
-    const L=pick(['נ','ג','ה',dispLetter('פ')]);
+    // by the player's age: little ones draw a letter, children a short word, the grown-ups a whole word
+    const lv=playerLevel(G.players[G.currentTurn]);
+    const word=lv===3?pick(Math.random()<.75?['חנוכה','מכבים','סביבון','לביבה','נרות']:['נר','שמן','נס','שמש','כד'])
+        :lv===2&&Math.random()<.6?pick(['נר','שמן','נס','שמש','כד']):null;
+    const L=word||pick(['נ','ג','ה',dispLetter('פ')]),what=word?'המילה':'האות',LIM=word?12000+word.length*4000:15000;
+    if(word)mgEl('mgTitle').textContent='✍️ ציור מילה — '+(G.players[G.currentTurn]?.name||'');
     const W=area.clientWidth,H=area.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
     area.innerHTML=`<canvas id="mgCv"></canvas><button type="button" class="btn btn-primary mg-done" id="mgDone">✓ ${G2('סיימתי','סיימתי')}</button>`;
     const cv=mgEl('mgCv');cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
     const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
-    const fs=Math.round(Math.min(H*.85,W*.6));const font=`${fs}px 'Secular One', sans-serif`;
+    let fs=Math.round(Math.min(H*.85,W*.6));
+    if(word){const t=document.createElement('canvas').getContext('2d');t.font=`${fs}px 'Secular One', sans-serif`;fs=Math.round(Math.min(H*.7,fs*W*.9/Math.max(1,t.measureText(L).width)))}
+    const font=`${fs}px 'Secular One', sans-serif`;
     // the letter as a mask (where its ink is), measured on a coarse grid
     const m=document.createElement('canvas');m.width=W;m.height=H;const mc=m.getContext('2d');
     mc.font=font;mc.textAlign='center';mc.textBaseline='middle';mc.fillStyle='#000';mc.fillText(L,W/2,H/2+fs*.04);
@@ -2931,8 +2938,8 @@ function mgLetter(area){
         ctx.fillStyle='rgba(245,200,66,.13)';ctx.fillText(L,W/2,H/2+fs*.04);
         ctx.setLineDash([10,9]);ctx.lineWidth=3;ctx.strokeStyle='rgba(245,200,66,.75)';ctx.strokeText(L,W/2,H/2+fs*.04);ctx.setLineDash([])};
     guide();
-    mgEl('mgFoot').textContent=G2(`צייר את האות ${L} — לחץ והחזק את העכבר ועבור על הקווים`,`ציירי את האות ${L} — לחצי והחזיקי את העכבר ועברי על הקווים`);
-    const pts=[];let down=false,t0=0,lastP=null;const covered=new Set();const BR=22;
+    mgEl('mgFoot').textContent=G2(`צייר את ${what} ${L} — לחץ והחזק את העכבר ועבור על הקווים`,`ציירי את ${what} ${L} — לחצי והחזיקי את העכבר ועברי על הקווים`);
+    const pts=[];let down=false,t0=0,lastP=null;const covered=new Set();const BR=word?Math.max(14,Math.min(22,fs*.09)):22;
     const add=(x,y)=>{
         pts.push([x,y]);
         for(let i=0;i<ink.length;i++){if(covered.has(i))continue;const [ix,iy]=ink[i];if((ix-x)*(ix-x)+(iy-y)*(iy-y)<BR*BR)covered.add(i)}
@@ -2940,7 +2947,7 @@ function mgLetter(area){
     };
     const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
     cv.addEventListener('pointerdown',e=>{if(MG.done)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}down=true;
-        if(!t0){t0=performance.now();mgTimed(15000,null,finish)}
+        if(!t0){t0=performance.now();mgTimed(LIM,null,finish)}
         lastP=pos(e);add(...lastP)});
     cv.addEventListener('pointermove',e=>{if(!down||MG.done)return;const p=pos(e);
         const d=Math.hypot(p[0]-lastP[0],p[1]-lastP[1]),n=Math.ceil(d/5);
@@ -2953,7 +2960,7 @@ function mgLetter(area){
         if(MG.done)return;
         const cov=covered.size/Math.max(1,ink.length);
         const inside=pts.length?pts.filter(([x,y])=>isInk(x,y,14)).length/pts.length:0;   // scribbling all over does not count
-        const sec=t0?(performance.now()-t0)/1000:15;
+        const sec=(t0?(performance.now()-t0)/1000:15)/(word?Math.max(1,word.length*.6):1);   // a word takes longer than a letter
         const acc=Math.min(1,cov/.75)*Math.pow(Math.min(1,inside/.85),1.5);
         const score=acc*(sec<6?1.1:sec<10?1:.9);
         const pct=Math.round(100*acc);
