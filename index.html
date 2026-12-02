@@ -1154,7 +1154,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v155';
+const APP_VERSION='v156';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -2678,6 +2678,9 @@ setInterval(refreshSpinUI,500); // cheap safety net (turn changes online, modal 
 var MG_MODES=['letter','drum','race','coins','candles','nights'];
 var MG={open:false,mode:'',timers:[],raf:0};
 const MG_TITLES={letter:'✍️ ציור אות',drum:'🥁 תיפוף בקצב',race:'⚡ מירוץ לחצנים',coins:'🪙 תפיסת מטבעות',candles:'🕯️ הדלקת נרות',nights:'🕎 נרות הלילה'};
+// the player's age group (1 little · 2 child · 3 grown-up) tunes every mini-game: easier for the little ones, harder for grown-ups
+function mgAge(){return playerLevel(G.players[G.currentTurn])}
+function byAge(little,child,grown){const a=mgAge();return a===1?little:a===3?grown:child}
 function mgEl(id){return document.getElementById(id)}
 function mgLater(f,ms){const t=setTimeout(f,ms);MG.timers.push(t);return t}
 function mgClear(){MG.timers.forEach(clearTimeout);MG.timers=[];cancelAnimationFrame(MG.raf);if(MG.off)MG.off();MG.off=null}
@@ -2731,21 +2734,21 @@ function mgTimed(ms,tick,end){
 
 // ── 🪙 catch the coins: chocolate coins pop up for a moment — click as many as you can in 6 seconds ──
 function mgCoins(area){
-    let caught=0;const W=area.clientWidth,H=area.clientHeight,DUR=6000;
+    let caught=0;const W=area.clientWidth,H=area.clientHeight,DUR=6000,STAY=byAge(1700,1150,850),NEED=byAge(8,12,15),SZ=byAge(.2,.15,.12);
     mgEl('mgFoot').textContent=G2('לחץ על כמה שיותר מטבעות!','לחצי על כמה שיותר מטבעות!');
     mgCountIn(area,'🪙 תפיסת מטבעות',()=>{
         mgEl('mgScore').textContent='🪙 0';
         const spawn=()=>{
             if(MG.done)return;
             const c=document.createElement('img');c.src='coin.webp';c.className='mg-coin';c.draggable=false;
-            const s=Math.round(Math.min(W,H)*.15+20);c.style.width=c.style.height=s+'px';
+            const s=Math.round(Math.min(W,H)*SZ+20);c.style.width=c.style.height=s+'px';
             c.style.left=Math.round(10+Math.random()*(W-s-20))+'px';c.style.top=Math.round(10+Math.random()*(H-s-20))+'px';
             c.addEventListener('pointerdown',e=>{e.preventDefault();if(c.dataset.hit)return;c.dataset.hit=1;caught++;playCoinSound();
                 mgEl('mgScore').textContent='🪙 '+caught;c.classList.add('hit');setTimeout(()=>c.remove(),300)});
-            area.appendChild(c);setTimeout(()=>{if(!c.dataset.hit){c.classList.add('gone');setTimeout(()=>c.remove(),250)}},1150);
+            area.appendChild(c);setTimeout(()=>{if(!c.dataset.hit){c.classList.add('gone');setTimeout(()=>c.remove(),250)}},STAY);
             mgLater(spawn,330+Math.random()*120);
         };spawn();
-        mgTimed(DUR,null,()=>mgFinish(Math.max(.15,Math.min(1,caught/12)),`🪙 ${caught} מטבעות!`,caught>0));
+        mgTimed(DUR,null,()=>mgFinish(Math.max(.15,Math.min(1,caught/NEED)),`🪙 ${caught} מטבעות!`,caught>0));
     });
 }
 
@@ -2757,7 +2760,7 @@ function mgRace(area){
         :G2('לחץ לסירוגין: לחצן שמאלי, לחצן ימני, שמאלי, ימני… מהר! (הזמן מתחיל בלחיצה הראשונה)','לחצי לסירוגין: לחצן שמאלי, לחצן ימני, שמאלי, ימני… מהר! (הזמן מתחיל בלחיצה הראשונה)');
     const hit=side=>{
         if(MG.done)return;
-        if(!started){started=true;mgTimed(DUR,null,()=>mgFinish(Math.max(.15,Math.min(1,n/26)),`⚡ ${n} לחיצות!`,n>=3))}
+        if(!started){started=true;mgTimed(DUR,null,()=>mgFinish(Math.max(.15,Math.min(1,n/byAge(16,22,28))),`⚡ ${n} לחיצות!`,n>=3))}
         mgEl(side?'mgR':'mgL').classList.add('on');setTimeout(()=>mgEl(side?'mgR':'mgL')?.classList.remove('on'),90);
         if(side===last)return;                       // the same button twice does not count
         last=side;n++;mgEl('mgCount').textContent=n;playSfx(pick(SFX.click),{vol:.35,rate:1+Math.min(.6,n/40)});
@@ -2772,7 +2775,7 @@ function mgRace(area){
 //    Anywhere on the screen: the right half = the right drum, the left half = the left drum.
 //    Keys: → / ← (or J / F). Laptop touchpad: the right-hand click (or right mouse button) = the right drum.
 function mgDrum(area){
-    let BEAT=600;const N=8,COUNT=4,ROLL=3000;let t0=0,hits=new Array(N).fill(0),extra=0,withMusic=false,phase='wait',roll=[],rollEnd=0;
+    let BEAT=byAge(780,640,560);const N=8,COUNT=4,ROLL=3000,WIN=byAge(380,300,220),ROLLT=byAge(5,6.5,8);let t0=0,hits=new Array(N).fill(0),extra=0,withMusic=false,phase='wait',roll=[],rollEnd=0;
     area.innerHTML=`<div class="mga-drums"><div class="drm" id="drmR"><span>🥁</span><b>ימין</b></div><div class="mg-words" id="mgWords"></div><div class="drm" id="drmL"><span>🥁</span><b>שמאל</b></div></div>
         <div class="mg-beats" id="mgBeats">${'<i></i>'.repeat(N)}</div><div class="drm-roll hidden" id="drmRoll"><i id="drmRollFill"></i></div><div class="drm-cheer" id="drmCheer"></div>`;
     mgEl('mgFoot').innerHTML=G2('<b>① מקשיבים</b> לארבע פעימות · <b>② מתופפים</b> על התוף שנדלק, בדיוק כשהוא מהבהב · <b>③ תיפוף מהיר</b> ימין-שמאל<br>מתופפים: לחיצה בצד ימין / שמאל של המסך, או החיצים → ←',
@@ -2796,8 +2799,8 @@ function mgDrum(area){
         if(phase==='roll'){roll.push([now,x]);return}
         if(phase!=='beats'&&phase!=='count')return;
         let best=-1,bd=1e9;for(let i=0;i<N;i++){const d=Math.abs(now-beatAt(i));if(d<bd){bd=d;best=i}}
-        if(bd>300||hits[best]){extra++;return}
-        hits[best]=Math.max(.05,1-bd/300)*(x===side(best)?1:.5);                  // the other drum: half
+        if(bd>WIN||hits[best]){extra++;return}
+        hits[best]=Math.max(.05,1-bd/WIN)*(x===side(best)?1:.5);                  // the other drum: half
         mgEl('mgBeats').children[best].classList.add(hits[best]>.6?'good':'ok');
         mgEl('mgScore').textContent='🥁 '+hits.filter(v=>v>.5).length+'/'+N;
     };
@@ -2832,7 +2835,7 @@ function mgDrum(area){
     mgLater(()=>{
         // a song is playing → drum in its beat
         const mb=musicBeat();let first=performance.now()+150;
-        if(mb){let p=mb.period;while(p<420)p*=2;while(p>900)p/=2;BEAT=p;first=mb.next;while(first<performance.now()+120)first+=mb.period;withMusic=true;
+        if(mb){let p=mb.period;const lo=byAge(560,420,380);while(p<lo)p*=2;while(p>(lo*2.1))p/=2;BEAT=p;first=mb.next;while(first<performance.now()+120)first+=mb.period;withMusic=true;
             cheer('🎶 הקצב לפי השיר שמתנגן','')}
         t0=first;phase='count';const d0=first-performance.now();
         for(let i=0;i<COUNT;i++)mgLater(()=>pulse(i,true),d0+i*BEAT);
@@ -2845,7 +2848,7 @@ function mgDrum(area){
             phase='done';
             const good=hits.filter(v=>v>.5).length,beat=Math.max(0,hits.reduce((a,b)=>a+b,0)/N-extra*.03);
             let alt=0;for(let i=1;i<roll.length;i++)if(roll[i][1]!==roll[i-1][1])alt++;
-            const rate=roll.length/(ROLL/1000),rollSc=Math.min(1,(rate/7)*(.6+.4*(roll.length>1?alt/(roll.length-1):0)));   // fast, and right-left in turn
+            const rate=roll.length/(ROLL/1000),rollSc=Math.min(1,(rate/ROLLT)*(.6+.4*(roll.length>1?alt/(roll.length-1):0)));   // fast, and right-left in turn
             const power=Math.max(.15,Math.min(1,beat*.55+rollSc*.5));
             mgFinish(power,`🥁 ${good}/${N} בקצב · תיפוף ${rate.toFixed(1)} בשנייה`+(rollSc>.85?' — מתופף אמיתי!':''),hits.some(v=>v>0)||roll.length>=3);
         });
@@ -2862,7 +2865,7 @@ function mgCandles(area,nightMode){
     const N=nightMode?(real||1+Math.floor(Math.random()*8)):8;
     const ORDER=[];for(let i=8-N;i<8;i++)ORDER.push(i);ORDER.push('s');
     // the riddle has no clock running out: children need time to think (the time only sets the strength); just a far safety limit
-    let k=0,t0=0,wrong=0,outs=0;const LIMIT=nightMode?180000:20000;
+    let k=0,t0=0,wrong=0,outs=0;const LIMIT=nightMode?180000:byAge(35000,20000,15000);
     if(nightMode)mgEl('mgBar').parentElement.style.visibility='hidden';
     // the riddle uses an oil menorah: nine identical cups (the shamash a little higher, on a short leg) — nothing gives away which ones tonight
     let html=`<div class="mg-menorah${nightMode?' oil':''}">`;
@@ -2904,7 +2907,7 @@ function mgCandles(area,nightMode){
         mgEl('mgScore').textContent=nightMode?'🔥 '+k:'🕯️ '+k+'/'+ORDER.length;   // (the riddle does not tell how many)
         if(k>=ORDER.length){
             const sec=(performance.now()-t0)/1000;
-            const p=nightMode?1.25-sec/(5+N*.9)*.45-wrong*.08-outs*.06:1.25-sec/10;
+            const p=nightMode?1.25-sec/(5+N*.9)*.45-wrong*.08-outs*.06:1.25-sec/byAge(16,10,7);
             const extra=[wrong?`${wrong} טעויות`:'',outs?`${outs} כבו`:''].filter(Boolean).join(', ');
             mgFinish(Math.max(.3,Math.min(1,p)),nightMode?(wrong||outs?`🕎 הלילה ${NIGHT_WORDS[N]} — דלק! (${sec.toFixed(1)} שניות, ${extra})`:`🕎 הלילה ${NIGHT_WORDS[N]} — בלי אף טעות! (${sec.toFixed(1)} שניות)`)
                 :`🕎 כל הנרות דולקים! (${sec.toFixed(1)} שניות)`);return}
@@ -2916,9 +2919,11 @@ function mgCandles(area,nightMode){
 // ── ✍️ draw the letter: a big dotted letter — go over it with the mouse held down. Accurate and complete = strong spin ──
 function mgLetter(area){
     // by the player's age: little ones draw a letter, children a short word, the grown-ups a whole word
-    const lv=playerLevel(G.players[G.currentTurn]);
-    const word=lv===3?pick(Math.random()<.75?['חנוכה','מכבים','סביבון','לביבה','נרות']:['נר','שמן','נס','שמש','כד'])
-        :lv===2&&Math.random()<.6?pick(['נר','שמן','נס','שמש','כד']):null;
+    const lv=mgAge(),SHORT=['נר','שמן','נס','שמש','כד','חג','אור'],LONG=['חנוכה','מכבים','סביבון','לביבה','נרות','יהודה','אורות','חנוכייה'];
+    const r=Math.random();
+    const word=lv===3?pick(r<.85?LONG:SHORT)                       // grown-ups: a whole word, always
+        :lv===2?(r<.45?pick(LONG):r<.85?pick(SHORT):null)           // children: words, long ones too (sometimes a letter)
+        :(r<.3?pick(SHORT):null);                                   // little ones: a letter (sometimes a short word)
     const L=word||pick(['נ','ג','ה',dispLetter('פ')]),what=word?'המילה':'האות',LIM=word?12000+word.length*4000:15000;
     if(word)mgEl('mgTitle').textContent='✍️ ציור מילה — '+(G.players[G.currentTurn]?.name||'');
     const W=area.clientWidth,H=area.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
