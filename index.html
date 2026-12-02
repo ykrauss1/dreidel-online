@@ -318,6 +318,8 @@ button,.mode-card,.tab-btn{touch-action:manipulation;-webkit-tap-highlight-color
 .tune-player button{background:none;border:none;color:var(--text);font-size:1.05rem;cursor:pointer;width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}
 .tune-player button svg{display:block}
 .tune-player button:hover{background:var(--bg-input)}
+.tune-player .tp-vol{display:inline-flex;align-items:center;flex:none}
+.tune-player .tp-vol input{width:70px;accent-color:var(--gold);cursor:pointer}
 .tune-player button.tp-main{background:var(--gold);color:#1a1300;font-size:1rem;width:36px;height:36px}
 .tune-player button.tp-main:hover{background:#ffd75a}
 .tune-player input{width:150px;accent-color:var(--gold)}
@@ -1012,6 +1014,7 @@ body.circle-armed{touch-action:none}
   <button onclick="tuneSkip(8)" title="קדימה"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12.5 6v12L21 12zM3 6v12l8.5-6z"/></svg></button>
   <input type="range" id="tuneSeek" min="0" max="80" step="0.5" value="0" aria-label="מיקום בשיר"
      onpointerdown="this._drag=1" onpointerup="this._drag=0" oninput="this._drag=1" onchange="this._drag=0;tuneSeek(+this.value)">
+  <span class="tp-vol"><button id="tuneVolBtn" onclick="tuneMute()" title="השתקה / ביטול השתקה"></button><input type="range" id="tuneVol" min="0" max="100" step="1" aria-label="עוצמת הקול" title="עוצמת הקול" oninput="tuneSetVol(this.value/100)"></span>
   <span class="tp-time" id="tuneTime">0:00</span><span class="tp-bpm" id="tuneBpm" title="קצב השיר (פעימות בדקה) — הרקדנים רוקדים לפיו"></span>
   <button onclick="tuneClose()" title="סגור"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
 </div>
@@ -1150,7 +1153,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v152';
+const APP_VERSION='v153';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4432,7 +4435,7 @@ function tuneFillList(){
 function tuneIsFile(){return TUNE.track!=='maoz'}
 function tuneAudEl(){tuneAud();return SONGS.aud}
 function tuneAud(){
-    if(!SONGS.aud){SONGS.aud=new Audio();SONGS.aud.preload='auto';SONGS.aud.crossOrigin='anonymous';   // (streamed songs still go through the sharing mixer)
+    if(!SONGS.aud){SONGS.aud=new Audio();SONGS.aud.preload='auto';SONGS.aud.volume=TVOL.v;SONGS.aud.crossOrigin='anonymous';   // (streamed songs still go through the sharing mixer)
         SONGS.aud.addEventListener('timeupdate',tuneUI);SONGS.aud.addEventListener('loadedmetadata',tuneUI);
         SONGS.aud.addEventListener('ended',()=>{
             tuneEnded()})}
@@ -4585,7 +4588,7 @@ function tunePlay(from){
     tuneHalt();
     if(typeof from==='number')TUNE.pos=Math.max(0,Math.min(TUNE.len-1,from));
     if(TUNE.pos>=TUNE.len-.5)TUNE.pos=0;
-    TUNE.out=ctx.createGain();TUNE.out.gain.value=.2;TUNE.out.connect(ctx.destination);if(SHARE.on&&SHARE.dest)TUNE.out.connect(SHARE.dest);
+    TUNE.out=ctx.createGain();TUNE.out.gain.value=.2*TVOL.v;TUNE.out.connect(ctx.destination);if(SHARE.on&&SHARE.dest)TUNE.out.connect(SHARE.dest);
     TUNE.p0=TUNE.pos;TUNE.t0=ctx.currentTime+.08;TUNE.sched=TUNE.pos;TUNE.playing=true;
     document.getElementById('tunePlayer').classList.remove('hidden');
     _tuneTick();TUNE.timer=setInterval(_tuneTick,60);tuneUI();
@@ -4594,6 +4597,16 @@ function tunePause(){if(DANCE.on)danceStop();TUNE.playing=false;if(SONGS.aud)SON
 function tuneSeek(beat){if(tuneIsFile()){const a=tuneAud();if(a&&isFinite(a.duration))a.currentTime=Math.max(0,Math.min(a.duration-.2,beat));tuneUI();return}
     const was=TUNE.playing;TUNE.pos=Math.max(0,Math.min(TUNE.len-1,beat));if(was)tunePlay();else tuneUI()}
 function tuneSkip(beats){if(tuneIsFile()){const a=tuneAud();if(a)tuneSeek(a.currentTime+Math.sign(beats)*10);return}tuneSeek(TUNE.pos+beats)}
+// 🔊 the player's volume (songs and Maoz Tzur; also what the others hear when we share 📡). Remembered on this device.
+const TVOL={v:1,last:1};try{const x=parseFloat(localStorage.getItem('dreidel_vol'));if(x>=0&&x<=1)TVOL.v=x}catch(e){}
+function tuneSetVol(v){v=Math.max(0,Math.min(1,+v||0));TVOL.v=v;if(v>0)TVOL.last=v;
+    if(SONGS.aud)SONGS.aud.volume=v;if(TUNE.out){try{TUNE.out.gain.value=.2*v}catch(e){}}
+    try{localStorage.setItem('dreidel_vol',v)}catch(e){}tuneVolUI()}
+function tuneMute(){tuneSetVol(TVOL.v>0?0:(TVOL.last||1))}
+function tuneVolUI(){const r=document.getElementById('tuneVol'),b=document.getElementById('tuneVolBtn');if(!r||!b)return;
+    if(+r.value!==Math.round(TVOL.v*100))r.value=Math.round(TVOL.v*100);
+    const v=TVOL.v;b.innerHTML=`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>${v===0?'<path d="M16 9.5l5 5M21 9.5l-5 5"/>':(v<.5?'<path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/>':'<path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>')}</svg>`;
+    b.title=v===0?'בטל השתקה':'השתקה';}
 function tuneToggle(){TUNE.playing?tunePause():tunePlay()}
 // ── 📡 share the music with every home: the song (and this home's microphone) go into the video call together.
 //    Everyone hears the very same song at the same moment, in step with the video. One home shares at a time.
@@ -4778,7 +4791,7 @@ function tuneBtnClick(){
 }
 function tuneBtnUI(){const b=document.getElementById('tuneBtn');if(b)b.classList.toggle('playing',!!TUNE.playing&&document.getElementById('tunePlayer').classList.contains('hidden'))}
 function tuneClose(){tunePause();TUNE.pos=0;if(SONGS.aud)try{SONGS.aud.currentTime=0}catch(e){}document.getElementById('tunePlayer').classList.add('hidden')}
-function tuneUI(){tuneBtnUI();shareUI();
+function tuneUI(){tuneBtnUI();shareUI();tuneVolUI();
     const pb=document.getElementById('tunePlay');if(pb){const k=TUNE.playing?'pause':'play';if(pb.dataset.k!==k){pb.dataset.k=k;pb.innerHTML=k==='pause'
         ?'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'
         :'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg>'}}
