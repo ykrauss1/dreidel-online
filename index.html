@@ -1179,7 +1179,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v164';
+const APP_VERSION='v165';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3755,7 +3755,7 @@ function partyFrame(el,t,loud){
     art.style.transformOrigin=rot?'50% 52%':'';                      // somersaults turn around its middle, not its tip
     art.style.transform=(ty||rot||sq!==1)?`translateY(${ty.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scaleY(${(1/sq).toFixed(3)}) scaleX(${sq.toFixed(3)})`:'';
     // friends dancing around it
-    const want=el<10?0:Math.min(2,1+Math.floor((el-10)/4));           // (two — one on each side; the dancers need the room)
+    const want=el<10?0:el<16||innerWidth<600?2:4;                     // (a phone: one pair is enough)                                       // a pair (one on each side) — and when it's really going, a second pair beside them
     while(PARTY.friends.length<want){const f=partyFriend(PARTY.friends.length);if(!f)break;PARTY.friends.push(f);if(PARTY.friends.length===1)say('s10','🎉 '+'חברים הצטרפו לריקוד!')}
     if(el>=20)say('s20','🏆 '+'איזו שירה! עוד!');
     const n=PARTY.friends.length;
@@ -3765,12 +3765,12 @@ function partyFrame(el,t,loud){
     else beat=now/per;
     const kk=parseFloat(getComputedStyle(art.parentElement).getPropertyValue('--k'))||1;
     PARTY.friends.forEach((f,i)=>{
-        const side=i%2?1:-1,row=Math.floor(i/2),x=side*(92+row*62)*kk,          // on the floor, beside the big one's tip
-              sw=Math.cos(Math.PI*(beat+(row?.5:0))),ph=beat-Math.floor(beat),      // (the back pair sways half a beat later)
-              lean=18*sw,y=-Math.sin(ph*Math.PI)*12*kk+row*-10*kk,sc=row?.8:1;
+        const side=i%2?1:-1,row=Math.floor(i/2),x=side*(88+row*44)*kk,          // on the floor, beside the big one's tip — a close little group
+              sw=Math.cos(Math.PI*beat),ph=beat-Math.floor(beat),                   // all of them in perfect unison
+              lean=18*sw,y=-Math.sin(ph*Math.PI)*12*kk-row*5*kk,sc=row?.84:1;
         f.style.transformOrigin='50% 100%';
         f.style.transform=`translate(calc(-50% + ${(x+sw*14*kk).toFixed(1)}px), ${y.toFixed(1)}px) rotate(${lean.toFixed(1)}deg) scale(${sc})`;
-        f.style.zIndex=row?1:6;f.style.filter=filter||'';
+        f.style.zIndex=row?5:6;f.style.filter=filter||'';
     });
 }
 (function wireSing(){
