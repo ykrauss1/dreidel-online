@@ -704,6 +704,8 @@ body.circle-armed{touch-action:none}
 /* narrow / phone layout: no title row above, so the dreidel must not be pulled up past the top of the screen */
 @media(max-width:999px),(max-height:619px){.dreidel-zone{margin-top:-86px}}
 ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.acc-all{max-height:280px;overflow-y:auto;margin-top:4px}
+.acc-chk{cursor:pointer;gap:8px}.acc-chk.on span{color:#8fe28f}
 #upPanel{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:9000;background:#fff;color:#1a2a4a;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);padding:14px 18px;width:min(380px,90vw);direction:rtl;font-size:15px;text-align:center}
 #upPanel .up-name{margin:8px 0 6px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #upPanel .up-bar{height:12px;background:#e3e8f2;border-radius:6px;overflow:hidden}
@@ -1032,14 +1034,15 @@ body.circle-armed{touch-action:none}
   <div id="accBox" class="hidden" style="margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px">
     <div class="settings-row"><span>👤 מחובר/ת: <b id="accName"></b></span><button type="button" class="btn btn-outline btn-sm" onclick="authLogout()">יציאה</button></div>
     <details id="accAdmin" class="hidden" ontoggle="if(this.open)accRefresh()"><summary style="cursor:pointer;font-size:.85rem" id="accSum">👥 מי מורשה לשחק (מנהל)</summary>
-      <div style="font-size:.7rem;color:var(--text-dim);margin:4px 0">מחפשים משתמש של CerviniaLive לפי שם, ולוחצים "אשר". רק מאושרים נכנסים למשחק ולחדרי האונליין.</div>
+      <div style="font-size:.7rem;color:var(--text-dim);margin:4px 0">רק מאושרים נכנסים למשחק ולחדרי האונליין. אפשר לאשר מראש כל משתמש של CerviniaLive — גם לפני שנכנס למשחק.</div>
       <div style="font-size:.78rem;margin-top:4px;color:var(--gold)">ממתינים לאישור:</div>
       <div id="accWaiting"></div>
-      <div style="font-size:.78rem;margin-top:8px;color:var(--gold)">לחפש ולאשר משתמש:</div>
-      <div class="settings-row"><input id="accQ" class="input" dir="auto" style="flex:1" placeholder="שם משתמש…" oninput="clearTimeout(window._accT);window._accT=setTimeout(accFind,350)"></div>
+      <div style="font-size:.78rem;margin-top:8px;color:var(--gold)">כל המשתמשים — מסמנים ✔ מי מורשה לשחק: <span id="accCount" style="color:var(--text-dim)"></span></div>
+      <div class="settings-row"><input id="accQ" class="input" dir="auto" style="flex:1;min-width:0;width:auto" placeholder="סינון לפי שם או מייל…" oninput="clearTimeout(window._accT);window._accT=setTimeout(accFind,ACC.all?60:350)">
+        <label style="font-size:.75rem;white-space:nowrap;flex:none"><input type="checkbox" id="accOnlyOk" onchange="accDraw()"> רק מאושרים</label></div>
+      <div id="accAll" class="acc-all"></div>
       <div id="accFound"></div>
-      <div style="font-size:.78rem;margin-top:6px;color:var(--gold)">מאושרים עכשיו:</div>
-      <div id="accList"></div>
+      <div id="accListBox" class="hidden"><div style="font-size:.78rem;margin-top:6px;color:var(--gold)">מאושרים עכשיו:</div><div id="accList"></div></div>
     </details>
   </div>
   <details class="pron-box" style="margin-top:6px"><summary style="cursor:pointer;font-size:.8rem">📖 הגייה בעברית — לתקן מילים שהקריין אומר לא נכון</summary>
@@ -1154,7 +1157,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v156';
+const APP_VERSION='v157';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -1312,8 +1315,26 @@ function accountUI(){
     const m=document.getElementById('accAdmin');if(m)m.classList.toggle('hidden',!AUTH.admin);
     const d=document.getElementById('demoRow');if(d)d.classList.toggle('hidden',!(AUTH.admin||AUTH.bypass));
 }
-async function accRefresh(){
+// 👥 the full user list (needs supabase/dreidel_users_all.sql); without it — the older search box
+const ACC={all:null};
+async function accLoadAll(){try{ACC.all=await sbRpc('dreidel_user_all')||[]}catch(e){ACC.all=null}
+    document.getElementById('accListBox').classList.toggle('hidden',!!ACC.all);
+    document.getElementById('accOnlyOk').parentNode.style.display=ACC.all?'':'none';
+    document.getElementById('accQ').placeholder=ACC.all?'סינון לפי שם או מייל…':'חיפוש משתמש לפי שם…';accDraw()}
+function accDraw(){
+    const box=document.getElementById('accAll');if(!box)return;if(!ACC.all){box.innerHTML='';return}
+    const q=document.getElementById('accQ').value.trim().toLowerCase(),only=document.getElementById('accOnlyOk').checked;
+    const rows=ACC.all.filter(r=>(!only||r.approved)&&(!q||(r.username||'').toLowerCase().includes(q)||(r.email||'').toLowerCase().includes(q)));
+    document.getElementById('accCount').textContent=`${ACC.all.filter(r=>r.approved).length} מאושרים מתוך ${ACC.all.length}`;
+    box.innerHTML=rows.length?rows.map(r=>`<label class="acc-row acc-chk${r.approved?' on':''}"><span><input type="checkbox" ${r.approved?'checked':''} onchange="accToggle('${r.id}',this)"> ${esc(r.username||'?')}${r.waiting?' <small style="color:var(--gold)">⏳ ביקש</small>':''}</span><small dir="ltr" style="color:var(--text-dim)">${esc(r.email||'')}</small></label>`).join('')
+        :'<div class="acc-row">אין משתמשים מתאימים.</div>';
+}
+async function accToggle(id,cb){cb.disabled=true;
+    try{await sbRpc('dreidel_access_set',{p_user:id,p_on:cb.checked});const r=ACC.all.find(x=>x.id===id);if(r){r.approved=cb.checked;r.waiting=false}accDraw();accRefresh(true)}
+    catch(e){cb.checked=!cb.checked;cb.disabled=false;uiAlert('לא הצלחתי לשמור.')}}
+async function accRefresh(noAll){
     const box=document.getElementById('accList');if(!box||!AUTH.admin)return;
+    if(!noAll)accLoadAll();
     const wb=document.getElementById('accWaiting');
     try{const w=await sbRpc('dreidel_request_list');
         wb.innerHTML=w.length?w.map(r=>`<div class="acc-row"><span>⏳ ${esc(r.username||'?')}</span><span><button class="btn btn-gold btn-sm" onclick="accSet('${r.id}',true)">אשר</button> <button class="btn btn-outline btn-sm" onclick="accDismiss('${r.id}')">דחה</button></span></div>`).join(''):'<div class="acc-row">אין בקשות חדשות.</div>';
@@ -1324,6 +1345,7 @@ async function accRefresh(){
     }catch(e){box.textContent='לא הצלחתי לטעון.'}
 }
 async function accFind(){
+    if(ACC.all){document.getElementById('accFound').innerHTML='';accDraw();return}
     const q=document.getElementById('accQ').value.trim(),box=document.getElementById('accFound');if(q.length<2){box.innerHTML='';return}
     try{const rows=await sbRpc('dreidel_user_find',{p_q:q});
         box.innerHTML=rows.length?rows.map(r=>`<div class="acc-row"><span>${r.approved?'✅':'⏳'} ${esc(r.username)}</span><button class="btn ${r.approved?'btn-outline':'btn-gold'} btn-sm" onclick="accSet('${r.id}',${!r.approved})">${r.approved?'הסר':'אשר'}</button></div>`).join(''):'<div class="acc-row">לא נמצא משתמש בשם הזה.</div>';
@@ -1331,7 +1353,7 @@ async function accFind(){
 }
 async function accDismiss(id){try{await sbRpc('dreidel_request_dismiss',{p_user:id});accRefresh()}catch(e){uiAlert('לא הצלחתי.')}}
 function accBadge(n){const s=document.getElementById('accSum');if(s)s.textContent='👥 מי מורשה לשחק (מנהל)'+(n?` — ${n} ממתינים לאישור 🔔`:'')}
-async function accSet(id,on){try{await sbRpc('dreidel_access_set',{p_user:id,p_on:on});accRefresh();accFind()}catch(e){uiAlert('לא הצלחתי לשמור.')}}
+async function accSet(id,on){try{await sbRpc('dreidel_access_set',{p_user:id,p_on:on});if(ACC.all){const r=ACC.all.find(x=>x.id===id);if(r){r.approved=on;r.waiting=false}}accRefresh(true);accDraw();if(!ACC.all)accFind()}catch(e){uiAlert('לא הצלחתי לשמור.')}}
 setTimeout(()=>authCheck(false),0);
 async function sbToken(){try{const c=sbClient();const g=c&&await c.auth.getSession();return (g&&g.data&&g.data.session&&g.data.session.access_token)||SB_KEY}catch(e){return SB_KEY}}
 async function sbRpc(fn,args){
