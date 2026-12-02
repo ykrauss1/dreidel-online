@@ -995,7 +995,7 @@ body.circle-armed{touch-action:none}
   <input type="file" id="tuneFile" accept="audio/*" multiple hidden onchange="tuneAddFiles(this.files);this.value=''">
   <input type="file" id="tuneDir" webkitdirectory directory multiple hidden onchange="tuneAddFiles(this.files);this.value=''">
   <button id="tuneRep" onclick="tuneRepeatToggle()" title=""></button><button id="tuneShuf" onclick="tuneShuffleToggle()" title="ערבוב — כל השירים, בסדר אקראי" style="display:none"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3 1 4.2 2.8l2.6 4.4C14.5 16 15.5 17 17.5 17H21M18 14l3 3-3 3M3 17h3.5c1.4 0 2.3-.5 3.1-1.4M14.4 8.4c.8-.9 1.7-1.4 3.1-1.4H21M18 4l3 3-3 3"/></svg></button>
-  <button id="tuneMovie" onclick="moviePick()" title="להקרין סרטון מהמחשב — לכל הבתים, עם קול">🎬</button><button id="tuneShare" onclick="shareToggle()" title="להשמיע את השיר לכל הבתים (דרך שיחת הווידאו)" style="display:none">📡</button>
+  <button id="tuneCloudAdd" onclick="cloudAddPick()" title="העלאת שירים לשירים המובנים — לכל המשפחות (מנהל)" style="display:none">☁️</button><button id="tuneMovie" onclick="moviePick()" title="להקרין סרטון מהמחשב — לכל הבתים, עם קול">🎬</button><button id="tuneShare" onclick="shareToggle()" title="להשמיע את השיר לכל הבתים (דרך שיחת הווידאו)" style="display:none">📡</button>
   <button id="tuneDance" onclick="danceToggle()" title="הסביבון רוקד עם השיר — שירו איתו והוא ישתולל (הפסקה, לא חלק מהמשחק)"><img src="dancer.webp" alt="ריקוד" width="28" height="28" style="display:block;width:28px;height:28px;object-fit:contain;margin:-4px"></button>
   <button id="tunePrevBtn" onclick="tunePrev()" title="השיר הקודם" style="display:none"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 6v12l-9-6zM8 6H5.5v12H8z"/></svg></button><button id="tuneNextBtn" onclick="tuneNext()" title="השיר הבא" style="display:none"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M5 6v12l9-6zM16 6h2.5v12H16z"/></svg></button>
   <button onclick="tuneSkip(-8)" title="אחורה"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M11.5 6v12L3 12zM21 6v12l-8.5-6z"/></svg></button>
@@ -1141,7 +1141,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v150';
+const APP_VERSION='v151';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -1216,6 +1216,7 @@ async function authCheck(again){
     if(!AUTH.allowed){try{await sbRpc('dreidel_request_access')}catch(e){}
         authShow('wait',`שלום <b>${esc(AUTH.user)}</b> 👋<br>הבקשה שלכם לשחק נשלחה למנהל המשחק.<br>כשהוא יאשר — לחצו "בדיקה שוב".`);return false}
     authShow('open');
+    setTimeout(cloudSongsLoad,600);                                   // ⭐ the built-in songs
     if(again)floatText(document.body,'ברוכים הבאים! 🕎','plus');
     setTimeout(invPoll,1200);
     if(AUTH.admin){try{const w=await sbRpc('dreidel_request_list');accBadge(w.length);if(w.length)floatText(document.body,`🔔 ${w.length} ממתינים לאישור — בהגדרות`,'plus')}catch(e){}}
@@ -4398,16 +4399,18 @@ function tuneShuffleToggle(){
 function songsDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('dreidel_songs',1);
     r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 async function songsLoad(){
-    if(typeof indexedDB==='undefined'){tuneFillList();return}
-    try{const db=await songsDB();SONGS.list=await new Promise((res,rej)=>{const q=db.transaction('songs').objectStore('songs').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error)})}catch(e){SONGS.list=[]}
+    if(typeof indexedDB==='undefined'){SONGS.local=[];SONGS.list=[...(SONGS.cloud||[])];tuneFillList();return}
+    try{const db=await songsDB();SONGS.local=await new Promise((res,rej)=>{const q=db.transaction('songs').objectStore('songs').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error)})}catch(e){SONGS.local=[]}
+    SONGS.list=[...(SONGS.cloud||[]),...SONGS.local];
     let saved=null;try{saved=localStorage.getItem('dreidel_tune')}catch(e){}
     if(saved&&saved!=='maoz'&&SONGS.list.some(x=>String(x.id)===saved))TUNE.track=saved;
     tuneFillList();
 }
 function tuneFillList(){
     const sel=document.getElementById('tuneTrack');if(!sel)return;
-    sel.innerHTML='<option value="maoz">🕎 מעוז צור</option>'+SONGS.list.map(x=>`<option value="${x.id}">🎵 ${esc(x.name)}</option>`).join('');
-    sel.value=TUNE.track;document.getElementById('tuneDel').style.display=SONGS.list.length?'':'none';
+    sel.innerHTML='<option value="maoz">🕎 מעוז צור</option>'+SONGS.list.map(x=>`<option value="${x.id}">${x.cloud?'⭐':'🎵'} ${esc(x.name)}</option>`).join('');
+    sel.value=TUNE.track;document.getElementById('tuneDel').style.display=(SONGS.local||[]).length||(AUTH.admin&&SONGS.list.length)?'':'none';
+    const ca=document.getElementById('tuneCloudAdd');if(ca)ca.style.display=AUTH.admin?'':'none';
     const many=SONGS.list.length>1,sh=document.getElementById('tuneShuf');
     sh.style.display=many&&SONGS.rep==='all'?'':'none';                  // (order / shuffle — only when the list plays on)
     const rp=document.getElementById('tuneRep');if(rp&&rp.dataset.k!==SONGS.rep){rp.dataset.k=SONGS.rep;rp.innerHTML=TUNE_REP[SONGS.rep].i;rp.title=TUNE_REP[SONGS.rep].title;rp.classList.toggle('on',SONGS.rep!=='once')}
@@ -4420,12 +4423,17 @@ function tuneFillList(){
 function tuneIsFile(){return TUNE.track!=='maoz'}
 function tuneAudEl(){tuneAud();return SONGS.aud}
 function tuneAud(){
-    if(!SONGS.aud){SONGS.aud=new Audio();SONGS.aud.preload='auto';
+    if(!SONGS.aud){SONGS.aud=new Audio();SONGS.aud.preload='auto';SONGS.aud.crossOrigin='anonymous';   // (streamed songs still go through the sharing mixer)
         SONGS.aud.addEventListener('timeupdate',tuneUI);SONGS.aud.addEventListener('loadedmetadata',tuneUI);
         SONGS.aud.addEventListener('ended',()=>{
             tuneEnded()})}
     const x=SONGS.list.find(o=>String(o.id)===String(TUNE.track));
-    if(x&&SONGS.loaded!==x.id){if(SONGS.url)URL.revokeObjectURL(SONGS.url);SONGS.url=URL.createObjectURL(x.blob);SONGS.aud.src=SONGS.url;SONGS.loaded=x.id}
+    if(x&&SONGS.loaded!==x.id){if(SONGS.url){URL.revokeObjectURL(SONGS.url);SONGS.url=null}SONGS.loaded=x.id;
+        if(x.cloud){                                                  // ⭐ a built-in song: streamed straight from its (signed, short-lived) link
+            const set=u=>{if(SONGS.loaded!==x.id)return;SONGS.aud.src=u;if(TUNE.playing)SONGS.aud.play().catch(()=>{})};
+            if(x.url&&Date.now()-x.urlAt<5*3600e3)set(x.url);
+            else{SONGS.aud.removeAttribute('src');cloudUrl(x).then(set).catch(()=>{floatText(document.getElementById('tunePlayer')||document.body,'לא הצלחתי לטעון את השיר','minus')})}}
+        else{SONGS.url=URL.createObjectURL(x.blob);SONGS.aud.src=SONGS.url}}
     return x?SONGS.aud:null;
 }
 function tuneChoose(v,back){
@@ -4462,9 +4470,47 @@ async function tuneAddFiles(files){
         floatText(document.getElementById('tuneShuf')||document.body,`נוספו ${files.length} שירים · 🔀 ערבוב`,'plus');}
     else if(last!=null)tuneChoose(last);
 }
+// ⭐ built-in songs (the manager uploads them once; every approved family plays them, streamed)
+async function cloudSongsLoad(){
+    if(!AUTH.allowed||AUTH.bypass||!sbClient())return;
+    let rows=[];try{rows=await sbRpc('dreidel_song_list')||[]}catch(e){return}
+    SONGS.cloud=rows.map(r=>({id:'c'+r.id,cid:r.id,name:r.title,path:r.path,size:r.size,cloud:true}));
+    const old=new Map((SONGS.list||[]).filter(x=>x.cloud).map(x=>[x.id,x]));
+    SONGS.cloud.forEach(x=>{const o=old.get(x.id);if(o&&o.path===x.path){x.url=o.url;x.urlAt=o.urlAt}});
+    SONGS.list=[...SONGS.cloud,...(SONGS.local||[])];
+    let saved=null;try{saved=localStorage.getItem('dreidel_tune')}catch(e){}
+    if(saved&&saved[0]==='c'&&TUNE.track==='maoz'&&!TUNE.playing&&SONGS.cloud.some(x=>x.id===saved))TUNE.track=saved;
+    if(tuneIsFile()&&!SONGS.list.some(x=>String(x.id)===TUNE.track)){TUNE.track='maoz'}
+    tuneFillList();
+}
+async function cloudUrl(x){
+    if(x.url&&Date.now()-x.urlAt<5*3600e3)return x.url;
+    const {data,error}=await sbClient().storage.from('dreidel-songs').createSignedUrl(x.path,6*3600);
+    if(error||!data)throw error||new Error('no link');
+    x.url=data.signedUrl;x.urlAt=Date.now();return x.url;
+}
+function cloudAddPick(){const f=document.getElementById('cloudFile');f.value='';f.click()}
+async function cloudAddFiles(files){
+    files=[...files].filter(f=>/^audio\//.test(f.type)||/\.(mp3|m4a|aac|wav|ogg|oga|flac|opus|webm)$/i.test(f.name));
+    if(!files.length){uiAlert('זה לא נראה כמו קובץ שמע.');return}
+    const big=files.find(f=>f.size>30*1024*1024);if(big){uiAlert(`"${big.name}" גדול מדי (עד 30MB לשיר).`);return}
+    if(!(await uiConfirm(`להעלות ${files.length===1?'את "'+files[0].name.replace(/\.[^.]+$/,'')+'"':files.length+' שירים'} לשירים המובנים — לכל המשפחות?`,'☁️ להעלות')))return;
+    const tt=document.getElementById('tuneTime'),st=sbClient().storage.from('dreidel-songs');let ok=0,n=0;
+    for(const f of files){
+        if(tt)tt.textContent=`מעלה ${++n}/${files.length}…`;
+        const ext=(f.name.match(/\.([a-z0-9]+)$/i)||[,'mp3'])[1].toLowerCase();
+        const path=`songs/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;
+        const type=f.type||({mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',flac:'audio/flac',opus:'audio/opus',webm:'audio/webm',aac:'audio/aac'}[ext]||'audio/mpeg');
+        try{const {error}=await st.upload(path,f,{contentType:type,upsert:false});if(error)throw error;
+            await sbRpc('dreidel_song_add',{p_path:path,p_title:f.name.replace(/\.[^.]+$/,''),p_size:f.size});ok++}
+        catch(e){uiAlert(`"${f.name}" לא עלה: `+(e&&e.message||e))}
+    }
+    await cloudSongsLoad();tuneUI();
+    if(ok)floatText(document.getElementById('tunePlayer')||document.body,`☁️ ${ok} שירים עלו — כל המשפחות רואות אותם ⭐`,'plus');
+}
 async function tuneDeleteAll(){
-    const n=SONGS.list.length;if(!n)return;
-    if(!(await uiConfirm(`להסיר את כל ${n} השירים מהרשימה?\n(הקבצים במחשב/בטלפון לא נמחקים)`,'להסיר הכול')))return;
+    const n=(SONGS.local||[]).length;if(!n){if(SONGS.list.length)uiAlert('השירים המובנים (⭐) נשארים — רק המנהל מסיר אותם, אחד אחד.');return}
+    if(!(await uiConfirm(`להסיר את כל ${n} השירים שהוספתם מהרשימה?\n(הקבצים במחשב/בטלפון לא נמחקים)`,'להסיר הכול')))return;
     tunePause();
     try{const db=await songsDB();await new Promise((res,rej)=>{const q=db.transaction('songs','readwrite').objectStore('songs').clear();q.onsuccess=res;q.onerror=()=>rej(q.error)})}catch(e){}
     if(SONGS.url){URL.revokeObjectURL(SONGS.url);SONGS.url=null}SONGS.loaded=null;SONGS.q=[];
@@ -4473,6 +4519,12 @@ async function tuneDeleteAll(){
 }
 async function tuneDelete(){
     const x=tuneIsFile()&&SONGS.list.find(o=>String(o.id)===TUNE.track);
+    if(x&&x.cloud){
+        if(!AUTH.admin){uiAlert('זה שיר מובנה של המשחק — רק המנהל יכול להסיר אותו.');return}
+        if(!(await uiConfirm(`להסיר את "${x.name}" מהשירים המובנים — אצל כל המשפחות?`,'להסיר')))return;
+        tunePause();
+        try{const path=await sbRpc('dreidel_song_del',{p_id:x.cid});if(path)await sbClient().storage.from('dreidel-songs').remove([path])}catch(e){uiAlert('לא הצלחתי להסיר: '+(e&&e.message||e));return}
+        TUNE.track='maoz';SONGS.loaded=null;await cloudSongsLoad();tuneUI();return}
     if(!x){return tuneDeleteAll()}
     const many=SONGS.list.length>1;
     const a=await uiDialog(`להסיר את "${x.name}" מרשימת השירים?`+(many?`\nאו את כל ${SONGS.list.length} השירים?`:'')+`\n(הקבצים במחשב/בטלפון לא נמחקים)`,'רק את השיר הזה','ביטול',many?'את כל השירים':null);
@@ -4634,9 +4686,9 @@ function onMusicShare(p){
 }
 // ── 🎼 the beat of the music that's playing — Maoz Tzur (known tempo) or the family's own songs (worked out once per song) ──
 const BEATS={cache:{},busy:{}};
-function songBeatKey(x){return 'dreidel_beat_'+x.name+'|'+(x.blob&&x.blob.size)}
+function songBeatKey(x){return 'dreidel_beat_'+x.name+'|'+((x.blob&&x.blob.size)||x.size)}
 function songBeat(id){
-    const x=SONGS.list.find(o=>String(o.id)===String(id));if(!x||!x.blob)return Promise.resolve(null);
+    const x=SONGS.list.find(o=>String(o.id)===String(id));if(!x||(!x.blob&&!x.cloud))return Promise.resolve(null);
     const key=songBeatKey(x);
     if(BEATS.cache[key])return Promise.resolve(BEATS.cache[key]);
     try{const v=JSON.parse(lsGet(key)||'null');if(v&&v.period){BEATS.cache[key]=v;return Promise.resolve(v)}}catch(e){}
@@ -4644,7 +4696,8 @@ function songBeat(id){
     return BEATS.busy[key]=(async()=>{
         try{
             const ctx=getMusicCtx();if(!ctx)return null;
-            const buf=await new Promise((res,rej)=>{x.blob.arrayBuffer().then(ab=>{const r=ctx.decodeAudioData(ab,res,rej);if(r&&r.then)r.then(res,rej)},rej)});
+            const blob=x.blob||await fetch(await cloudUrl(x)).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()});   // (a built-in song: read once, only its tempo is kept)
+            const buf=await new Promise((res,rej)=>{blob.arrayBuffer().then(ab=>{const r=ctx.decodeAudioData(ab,res,rej);if(r&&r.then)r.then(res,rej)},rej)});
             const v=beatAnalyse(buf);if(v){BEATS.cache[key]=v;lsSet(key,JSON.stringify(v))}
             return v;
         }catch(e){return null}finally{delete BEATS.busy[key]}
@@ -5783,6 +5836,7 @@ function toggle(id,v){document.getElementById(id).classList.toggle('hidden',!v)}
     <div class="movie-note" id="movieNote"></div>
   </div>
 </div>
+<input type="file" id="cloudFile" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.opus" multiple style="display:none" onchange="if(this.files.length)cloudAddFiles(this.files)">
 <input type="file" id="movieFile" accept="video/*" style="display:none">
 </body>
 </html>
