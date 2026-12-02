@@ -1178,7 +1178,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v162';
+const APP_VERSION='v163';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3446,6 +3446,7 @@ const VIEWS={};for(const [k,n] of [['boy','boy'],['girl','girl'],['gpa','grandpa
     for(const v of ['front','side','back',...(POSES[k]||[])]){const im=new Image();im.src='dancer_'+n+(v==='front'?'':'_'+v)+'.webp';VIEWS[k][v]=im}}
 const TURNS={boy:{at:2,beats:1},girl:{at:6,beats:1},gpa:{at:9,beats:2},gma:{at:12,beats:2}};    // when each one turns around (in a 16-beat round)
 // who dances (a choice on this device; everyone unless unticked — at least one stays)
+let DANCE_SINCE=0;
 let DANCERS_OFF=(()=>{try{const v=JSON.parse(localStorage.getItem('dreidel_dancers_off')||'[]');return Array.isArray(v)?v:[]}catch(e){return []}})();
 function dancersUI(){document.querySelectorAll('#dancerChecks input[data-dw]').forEach(i=>i.checked=!DANCERS_OFF.includes(i.dataset.dw))}
 document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('#dancerChecks input[data-dw]');if(!i)return;
@@ -3468,7 +3469,9 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         const mobile=innerWidth<600;
         const dO=DANCERS_OFF,kidsOn=!dO.includes('kids'),oldOn=!dO.includes('old'),guyOn=!dO.includes('guy');
         const kidsEl=guyOn?10:(oldOn?10:0),oldEl=guyOn||kidsOn?13.5:0;                        // (with fewer dancers chosen, the ones left come in sooner)
-        const show={guy:on&&guyOn,boy:on&&kidsOn&&el>=kidsEl&&!mobile,girl:on&&kidsOn&&el>=kidsEl&&!mobile,gpa:on&&oldOn&&el>=oldEl&&!mobile,gma:on&&oldOn&&el>=oldEl};   // (a phone: room for two)
+        if(on&&!DANCE_SINCE)DANCE_SINCE=now;else if(!on)DANCE_SINCE=0;
+        const secs=on?(now-DANCE_SINCE)/1000:0,kidsGo=el>=kidsEl||secs>=8,oldGo=el>=oldEl||secs>=14;   // loud singing brings them sooner — but they always come in the end
+        const show={guy:on&&guyOn,boy:on&&kidsOn&&kidsGo&&!mobile,girl:on&&kidsOn&&kidsGo&&!mobile,gpa:on&&oldOn&&oldGo&&!mobile,gma:on&&oldOn&&oldGo};   // (a phone: room for two)
         let any=false;
         for(const [k,f] of Object.entries(F)){f.el=f.el||document.getElementById(f.id);if(!f.el)continue;
             if(f.el.classList.contains('on')!==show[k])f.el.classList.toggle('on',show[k]);any=any||show[k]}
