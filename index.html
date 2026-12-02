@@ -701,6 +701,15 @@ body.circle-armed{touch-action:none}
 /* narrow / phone layout: no title row above, so the dreidel must not be pulled up past the top of the screen */
 @media(max-width:999px),(max-height:619px){.dreidel-zone{margin-top:-86px}}
 ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+#upPanel{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:9000;background:#fff;color:#1a2a4a;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);padding:14px 18px;width:min(380px,90vw);direction:rtl;font-size:15px;text-align:center}
+#upPanel .up-name{margin:8px 0 6px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#upPanel .up-bar{height:12px;background:#e3e8f2;border-radius:6px;overflow:hidden}
+#upPanel .up-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#60a5fa);transition:width .2s}
+#upPanel .up-bar.busy i{background:repeating-linear-gradient(-45deg,#60a5fa 0 10px,#93c5fd 10px 20px);background-size:28px 100%;animation:upBusy .6s linear infinite;transition:none}
+@keyframes upBusy{to{background-position:28px 0}}
+#upPanel .up-num{margin-top:6px;font-size:13px;color:#556}
+#upPanel .up-err{white-space:pre-line;color:#c0392b;font-size:13px}
+#upPanel button{margin-top:8px;padding:4px 18px;border-radius:8px;border:1px solid #bcc;background:#f4f6fa;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1141,7 +1150,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v151';
+const APP_VERSION='v152';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4495,18 +4504,45 @@ async function cloudAddFiles(files){
     if(!files.length){uiAlert('זה לא נראה כמו קובץ שמע.');return}
     const big=files.find(f=>f.size>30*1024*1024);if(big){uiAlert(`"${big.name}" גדול מדי (עד 30MB לשיר).`);return}
     if(!(await uiConfirm(`להעלות ${files.length===1?'את "'+files[0].name.replace(/\.[^.]+$/,'')+'"':files.length+' שירים'} לשירים המובנים — לכל המשפחות?`,'☁️ להעלות')))return;
-    const tt=document.getElementById('tuneTime'),st=sbClient().storage.from('dreidel-songs');let ok=0,n=0;
+    let ok=0,n=0;const P=upPanel(files.length);
     for(const f of files){
-        if(tt)tt.textContent=`מעלה ${++n}/${files.length}…`;
+        n++;P.song(n,f);
         const ext=(f.name.match(/\.([a-z0-9]+)$/i)||[,'mp3'])[1].toLowerCase();
         const path=`songs/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;
         const type=f.type||({mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',flac:'audio/flac',opus:'audio/opus',webm:'audio/webm',aac:'audio/aac'}[ext]||'audio/mpeg');
-        try{const {error}=await st.upload(path,f,{contentType:type,upsert:false});if(error)throw error;
+        try{await upXhr(path,f,type,P.prog);
             await sbRpc('dreidel_song_add',{p_path:path,p_title:f.name.replace(/\.[^.]+$/,''),p_size:f.size});ok++}
-        catch(e){uiAlert(`"${f.name}" לא עלה: `+(e&&e.message||e))}
+        catch(e){P.fail(f,e)}
     }
+    P.done(ok);
     await cloudSongsLoad();tuneUI();
     if(ok)floatText(document.getElementById('tunePlayer')||document.body,`☁️ ${ok} שירים עלו — כל המשפחות רואות אותם ⭐`,'plus');
+}
+// upload with a real progress bar (the storage library has no progress callback → plain XHR to the same endpoint)
+async function upXhr(path,file,type,onProg){
+    const {data:{session}}=await sbClient().auth.getSession();if(!session)throw new Error('לא מחובר');
+    await new Promise((res,rej)=>{const x=new XMLHttpRequest();
+        x.open('POST',`${SB_URL}/storage/v1/object/dreidel-songs/${path}`);
+        x.setRequestHeader('Authorization','Bearer '+session.access_token);x.setRequestHeader('apikey',SB_KEY);
+        x.setRequestHeader('Content-Type',type);x.setRequestHeader('x-upsert','false');x.setRequestHeader('cache-control','max-age=3600');
+        x.upload.onprogress=e=>{if(e.lengthComputable)onProg(e.loaded,e.total)};
+        x.onload=()=>{if(x.status>=200&&x.status<300)res();else{let m=x.status;try{m=JSON.parse(x.responseText).message||m}catch(e){}rej(new Error(m))}};
+        x.onerror=()=>rej(new Error('אין חיבור'));x.send(file)});
+}
+function upPanel(total){
+    let el=document.getElementById('upPanel');if(el)el.remove();
+    el=document.createElement('div');el.id='upPanel';
+    el.innerHTML=`<b>☁️ מעלה שירים לכל המשפחות</b><div class="up-name"></div><div class="up-bar"><i></i></div><div class="up-num"></div><div class="up-err"></div>`;
+    document.body.appendChild(el);
+    const nm=el.querySelector('.up-name'),bar=el.querySelector('.up-bar i'),num=el.querySelector('.up-num'),er=el.querySelector('.up-err');
+    const mb=b=>(b/1048576).toFixed(1);let cur=0;
+    return{
+        song(n,f){cur=n;nm.textContent=(total>1?`שיר ${n} מתוך ${total}: `:'')+f.name.replace(/\.[^.]+$/,'');bar.style.width='100%';bar.parentNode.classList.add('busy');num.textContent=`מתחיל… (${mb(f.size)}MB)`},
+        prog(l,t){bar.parentNode.classList.remove('busy');const pc=Math.round(l/t*100);bar.style.width=pc+'%';num.textContent=pc>=100?'שומר…':`${pc}% · ${mb(l)} מתוך ${mb(t)}MB`},
+        fail(f,e){er.textContent+=`✖ "${f.name}" לא עלה: ${e&&e.message||e}\n`;el.classList.add('has-err')},
+        done(ok){bar.parentNode.classList.remove('busy');nm.textContent=ok?`✔ ${ok} ${ok===1?'שיר עלה':'שירים עלו'} — מופיעים עם ⭐ אצל כולם`:'לא עלה אף שיר';bar.style.width='100%';bar.parentNode.style.display=ok?'':'none';num.textContent='';
+            const close=document.createElement('button');close.textContent='סגור';close.onclick=()=>el.remove();el.appendChild(close);
+            if(!el.classList.contains('has-err'))setTimeout(()=>el.remove(),4000)}};
 }
 async function tuneDeleteAll(){
     const n=(SONGS.local||[]).length;if(!n){if(SONGS.list.length)uiAlert('השירים המובנים (⭐) נשארים — רק המנהל מסיר אותם, אחד אחד.');return}
