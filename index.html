@@ -706,6 +706,7 @@ body.circle-armed{touch-action:none}
 ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
 .acc-all{max-height:280px;overflow-y:auto;margin-top:4px}
 .acc-chk{cursor:pointer;gap:8px}.acc-chk.on span{color:#8fe28f}
+#tuneDemo.on{background:var(--gold);color:#1a1a2e;border-radius:8px}
 .rm-pair{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
 .rm-card{position:relative;background:#14203a;color:#fff;border:1px solid var(--gold);border-radius:16px;padding:18px 22px;width:min(380px,92vw);text-align:center;direction:rtl}
 .rm-card h3{margin:0 0 8px;color:var(--gold)}.rm-card ol{text-align:right;margin:0 0 10px;padding-right:20px;font-size:.9rem;line-height:1.6}
@@ -1030,7 +1031,7 @@ body.rm-mg .mg{z-index:99500}
   <input type="file" id="tuneFile" accept="audio/*" multiple hidden onchange="tuneAddFiles(this.files);this.value=''">
   <input type="file" id="tuneDir" webkitdirectory directory multiple hidden onchange="tuneAddFiles(this.files);this.value=''">
   <button id="tuneRep" onclick="tuneRepeatToggle()" title=""></button><button id="tuneShuf" onclick="tuneShuffleToggle()" title="ערבוב — כל השירים, בסדר אקראי" style="display:none"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3 1 4.2 2.8l2.6 4.4C14.5 16 15.5 17 17.5 17H21M18 14l3 3-3 3M3 17h3.5c1.4 0 2.3-.5 3.1-1.4M14.4 8.4c.8-.9 1.7-1.4 3.1-1.4H21M18 4l3 3-3 3"/></svg></button>
-  <button id="tuneCloudAdd" onclick="cloudAddPick()" title="העלאת שירים לשירים המובנים — לכל המשפחות (מנהל)" style="display:none">☁️</button><button id="tuneMovie" onclick="moviePick()" title="להקרין סרטון מהמחשב — לכל הבתים, עם קול">🎬</button><button id="tuneShare" onclick="shareToggle()" title="להשמיע את השיר לכל הבתים (דרך שיחת הווידאו)" style="display:none">📡</button>
+  <button id="tuneDemo" onclick="danceDemo(true)" style="display:none">🎭</button><button id="tuneCloudAdd" onclick="cloudAddPick()" title="העלאת שירים לשירים המובנים — לכל המשפחות (מנהל)" style="display:none">☁️</button><button id="tuneMovie" onclick="moviePick()" title="להקרין סרטון מהמחשב — לכל הבתים, עם קול">🎬</button><button id="tuneShare" onclick="shareToggle()" title="להשמיע את השיר לכל הבתים (דרך שיחת הווידאו)" style="display:none">📡</button>
   <button id="tuneDance" onclick="danceToggle()" title="הסביבון רוקד עם השיר — שירו איתו והוא ישתולל (הפסקה, לא חלק מהמשחק)"><img src="dancer.webp" alt="ריקוד" width="28" height="28" style="display:block;width:28px;height:28px;object-fit:contain;margin:-4px"></button>
   <button id="tunePrevBtn" onclick="tunePrev()" title="השיר הקודם" style="display:none"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 6v12l-9-6zM8 6H5.5v12H8z"/></svg></button><button id="tuneNextBtn" onclick="tuneNext()" title="השיר הבא" style="display:none"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M5 6v12l9-6zM16 6h2.5v12H16z"/></svg></button>
   <button onclick="tuneSkip(-8)" title="אחורה"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M11.5 6v12L3 12zM21 6v12l-8.5-6z"/></svg></button>
@@ -1178,7 +1179,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v163';
+const APP_VERSION='v164';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3470,7 +3471,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         const dO=DANCERS_OFF,kidsOn=!dO.includes('kids'),oldOn=!dO.includes('old'),guyOn=!dO.includes('guy');
         const kidsEl=guyOn?10:(oldOn?10:0),oldEl=guyOn||kidsOn?13.5:0;                        // (with fewer dancers chosen, the ones left come in sooner)
         if(on&&!DANCE_SINCE)DANCE_SINCE=now;else if(!on)DANCE_SINCE=0;
-        const secs=on?(now-DANCE_SINCE)/1000:0,kidsGo=el>=kidsEl||secs>=8,oldGo=el>=oldEl||secs>=14;   // loud singing brings them sooner — but they always come in the end
+        const kidsGo=el>=kidsEl,oldGo=el>=oldEl;                                                   // they join only when the family really sings and claps
         const show={guy:on&&guyOn,boy:on&&kidsOn&&kidsGo&&!mobile,girl:on&&kidsOn&&kidsGo&&!mobile,gpa:on&&oldOn&&oldGo&&!mobile,gma:on&&oldOn&&oldGo};   // (a phone: room for two)
         let any=false;
         for(const [k,f] of Object.entries(F)){f.el=f.el||document.getElementById(f.id);if(!f.el)continue;
@@ -3540,7 +3541,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         // 🎩 the guest act: a tall thin one and a short round one stroll in, dance side by side, bump into each other, laugh — and stroll off
         {const D=DUOS;D.tall.el=D.tall.el||document.getElementById('duoTall');D.short.el=D.short.el||document.getElementById('duoShort');
          const duoOn=!DANCERS_OFF.includes('duo'),alone=['guy','kids','old'].every(x=>DANCERS_OFF.includes(x));
-         if(!(on&&duoOn&&el>=(alone?0:6))){D.start=null}else if(D.start==null)D.start=n+(alone?0:4);
+         if(!(on&&duoOn&&el>=(alone?0:11))){D.start=null}else if(D.start==null)D.start=n+(alone?0:4);
          const t=D.start==null||n<D.start?-1:(n-D.start)%(alone?32:48),T=t+ph,act=t>=0&&t<30;   // (on their own — the act comes round again soon)
          const cycN=D.start==null?0:Math.floor((n-D.start)/(alone?32:48)),dir=cycN%2?-1:1;            // every other round they come in from the other side
          const cyc3=((cycN%3)+3)%3,exitStyle=['dive','cart','hands'][cyc3],together=((cycN%4)+4)%4>=2;  // they leave with a dive, cartwheels or walking on their hands — together, or each to his own side
@@ -3608,16 +3609,18 @@ function danceRoom(){
         document.body.style.setProperty('--danceShift',Math.round(want)+'px')});
 }
 // ── 🎬 a demo of the dance (manager only): a song, the dreidel dancing, and "singing" that comes and goes — so the dancers join ──
-function danceDemo(){
+function danceDemo(full){
     if(DANCE.on&&DANCE.demo){danceStop();return}
+    DANCE.demoFull=!!full;
     const sp=document.getElementById('settingsPanel');if(sp&&!sp.classList.contains('hidden'))sp.classList.add('hidden');
     const go=()=>{if(!TUNE.playing)tunePlay();DANCE.demo=true;DANCE.demoT=performance.now();danceStart(true);demoUI()};
     if(document.getElementById('gameScreen').classList.contains('hidden')){
         if(G&&G.players&&G.players.length&&MODE==='local'){show('gameScreen')}else{selectMode('local');setTimeout(()=>{startLocalGame();setTimeout(go,700)},250);return}}
     setTimeout(go,200);
 }
-function demoSinging(now){const t=((now-DANCE.demoT)/1000)%42;return (t>5&&t<19)||(t>24&&t<40)}
-function demoUI(){const b=document.getElementById('demoBtn');if(b)b.textContent=DANCE.on&&DANCE.demo?'⏹ עצור דמו':'▶ הפעל דמו'}
+function demoSinging(now){if(DANCE.demoFull)return true;const t=((now-DANCE.demoT)/1000)%42;return (t>5&&t<19)||(t>24&&t<40)}
+function demoUI(){const b=document.getElementById('demoBtn');if(b)b.textContent=DANCE.on&&DANCE.demo?'⏹ עצור דמו':'▶ הפעל דמו';
+    const t=document.getElementById('tuneDemo');if(t){const on=DANCE.on&&DANCE.demo&&DANCE.demoFull;t.classList.toggle('on',on);t.title=on?'עצור את הדמו':'דמו לבדיקה: הכל רוקד כאילו שרים ומוחאים כפיים — לפי השיר בנגן, גם כשהוא מושתק'}}
 
 // 📣 the coach: when the singing is too quiet or too slow — a word of encouragement on the screen (at most every few seconds)
 const COACH={t:0,quiet:0,silent:0,on:[],seen:0};
@@ -3651,6 +3654,9 @@ function coachTick(now,singing,loud,mode){                     // mode: 'spin' (
         // singing / clapping along → extra hops, and it gets wilder
         if(MIC.on&&(MIC.onsets||0)>DANCE.seen){DANCE.seen=MIC.onsets;if((singing||MIC.loud>.02)&&now-PARTY.beatT>220&&(!mb||mb.next-now>160)){PARTY.beatT=now;PARTY.hue+=40;PS.beats++}}   // (not right next to the song's own beat)
         if(!DANCE.demo)coachTick(now,singing,MIC.loud||0,'dance');
+        if(!DANCE.demo&&!MIC.on){DANCE.quiet=DANCE.quiet||now;                                   // 💤 asleep — waiting to be woken by singing
+            if(now-DANCE.quiet>4000&&now-(DANCE.zzT||0)>9000){DANCE.zzT=now;const art=document.getElementById('d3Art')||document.querySelector('.dreidel-wrap');
+                if(art)floatText(art,'💤 הפעילו מיקרופון 🎤 ושירו — כדי להעיר אותו!','plus')}}else DANCE.quiet=0;
         DANCE.el+=dt*(singing?1.6:.5);
         if(!singing&&DANCE.el>9)DANCE.el=Math.max(9,DANCE.el-dt*.8);           // without singing it calms down to just dancing
         const loud=DANCE.demo?(singing?.035:.01):MIC.loud;
@@ -4683,6 +4689,7 @@ function tuneFillList(){
     sel.innerHTML='<option value="maoz">🕎 מעוז צור</option>'+SONGS.list.map(x=>`<option value="${x.id}">${x.cloud?'⭐':'🎵'} ${esc(x.name)}</option>`).join('');
     sel.value=TUNE.track;document.getElementById('tuneDel').style.display=(SONGS.local||[]).length||(AUTH.admin&&SONGS.list.length)?'':'none';
     const ca=document.getElementById('tuneCloudAdd');if(ca)ca.style.display=AUTH.admin?'':'none';
+    const dm=document.getElementById('tuneDemo');if(dm)dm.style.display=AUTH.admin||AUTH.bypass?'':'none';demoUI();
     const many=SONGS.list.length>1,sh=document.getElementById('tuneShuf');
     sh.style.display=many&&SONGS.rep==='all'?'':'none';                  // (order / shuffle — only when the list plays on)
     const rp=document.getElementById('tuneRep');if(rp&&rp.dataset.k!==SONGS.rep){rp.dataset.k=SONGS.rep;rp.innerHTML=TUNE_REP[SONGS.rep].i;rp.title=TUNE_REP[SONGS.rep].title;rp.classList.toggle('on',SONGS.rep!=='once')}
