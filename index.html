@@ -1186,7 +1186,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v179';
+const APP_VERSION='v180';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3456,11 +3456,17 @@ const VIEWS={};for(const [k,n] of [['boy','boy'],['girl','girl'],['gpa','grandpa
     for(const look of LOOKS[k]||['']){VIEWS[k][look]={};
         for(const v of ['front','side','back',...(POSES[k]||[])]){const im=new Image();if(!look)im.src='dancer_'+n+(v==='front'?'':'_'+v)+'.webp';
             else im.dataset.src='dancer_'+n+look+(v==='front'?'':'_'+v)+'.webp';VIEWS[k][look][v]=im}}}   // (other looks load only when chosen)
+const LOOK_PEND={};      // a new outfit waiting for its moment: it is put on while that character has his back to us
+function pickLookFor(k){const L=LOOKS[k];let look;do{look=Math.random()<.4?'':L[1+Math.floor(Math.random()*(L.length-1))]}while(L.length>1&&look===(DANCE_LOOK[k]||''));
+    Object.values(VIEWS[k][look]).forEach(im=>{if(!im.src&&im.dataset.src)im.src=im.dataset.src});return look}
 function pickLooks(){for(const k of Object.keys(LOOKS)){const L=LOOKS[k];const look=Math.random()<.5?'':L[1+Math.floor(Math.random()*(L.length-1))];
     DANCE_LOOK[k]=look;Object.values(VIEWS[k][look]).forEach(im=>{if(!im.src&&im.dataset.src)im.src=im.dataset.src})}}
 const DANCE_LOOK={};
+// is the picture on screen really this pose (and loaded)? — otherwise an overlay would be drawn for a pose that isn't showing yet
+function viewShown(f,view){const im=f.el;if(!im.complete||!im.naturalWidth)return false;const nm=(im.currentSrc||im.src).split('/').pop();
+    return view==='front'?/^dancer_[a-z]+(_v\d)?\.webp/.test(nm):nm.includes('_'+view+'.')}
 // 🧶 the boy's tzitzit: white strings drawn over his hips, swinging with the dance (they lag a little behind his body)
-const TZ={el:null,svg:null,paths:[],A:{front:[[95,222],[166,229]],a:[[107,220],[177,220]],c:[[118,270],[179,270]],side:[[122,226],[170,226]],back:[[112,242],[177,242]]}};
+const TZ={el:null,svg:null,paths:[],A:{front:[[95,222],[166,229]],a:[[107,220],[177,220]],c:[[118,270],[179,270]],side:[[150,226]],back:[[112,242],[177,242]]}};
 function tzitzitSync(f,view,n,ph,energy,rot){
     if(!TZ.el){const NS='http://www.w3.org/2000/svg';TZ.el=document.createElement('div');TZ.el.className='dance-fig fig-over';
         TZ.svg=document.createElementNS(NS,'svg');TZ.svg.setAttribute('viewBox','0 0 271 419');TZ.svg.setAttribute('preserveAspectRatio','none');
@@ -3469,7 +3475,7 @@ function tzitzitSync(f,view,n,ph,energy,rot){
             if(i%2===0){p.setAttribute('stroke','rgba(40,40,50,.45)');p.setAttribute('stroke-width','4')}else{p.setAttribute('stroke','#fbfaf4');p.setAttribute('stroke-width','2.4')}
             TZ.svg.appendChild(p);TZ.paths.push(p)}
         TZ.el.appendChild(TZ.svg);f.el.after(TZ.el)}
-    const A=TZ.A[view],show=!!(A&&f.el.classList.contains('on')&&f.el.naturalWidth);
+    const A=TZ.A[view],show=!!(A&&f.el.classList.contains('on')&&viewShown(f,view));
     if(TZ.el.classList.contains('on')!==show)TZ.el.classList.toggle('on',show);if(!show)return;
     TZ.el.style.width=f.el.offsetWidth+'px';TZ.el.style.height=f.el.offsetHeight+'px';TZ.el.style.transform=f.el.style.transform;TZ.el.style.zIndex=f.el.style.zIndex||'';
     const sx=271/f.el.naturalWidth,sy=419/f.el.naturalHeight,now=performance.now()/1000,beat=((n%2)+ph)*Math.PI,L=54;
@@ -3487,7 +3493,7 @@ const PAYOT={el:null,ims:{},A:{"front":[["gpa_payot_0.webp",95,53,45,95,129.5,56
 Object.values(PAYOT.A).flat().forEach(r=>{const im=new Image();im.src=r[0];im.alt='';PAYOT.ims[r[0]]=im});
 function payotSync(f,view,n,ph,energy,rot){
     if(!PAYOT.el){PAYOT.el=document.createElement('div');PAYOT.el.className='dance-fig fig-over';f.el.after(PAYOT.el)}
-    const A=PAYOT.A[view],show=!!(A&&DANCE_LOOK.gpa==='_v1'&&f.el.classList.contains('on')&&f.el.naturalWidth);
+    const A=PAYOT.A[view],show=!!(A&&DANCE_LOOK.gpa==='_v1'&&f.el.classList.contains('on')&&viewShown(f,view)&&/grandpa_v1/.test(f.el.src));
     if(PAYOT.el.classList.contains('on')!==show)PAYOT.el.classList.toggle('on',show);if(!show)return;
     if(PAYOT.view!==view){PAYOT.view=view;PAYOT.el.replaceChildren(...A.map(r=>PAYOT.ims[r[0]]))}
     const W=f.el.naturalWidth,H=f.el.naturalHeight;
@@ -3502,7 +3508,7 @@ const TIE={el:null,im:null,A:{front:[148,127,15,75],a:[148,128,0,68],b:[146,160,
 function tieSync(f,view,n,ph,energy){
     if(!TIE.el){TIE.el=document.createElement('div');TIE.el.className='dance-fig fig-over';TIE.im=document.createElement('img');TIE.im.src='gpa_tie.webp';TIE.im.alt='';
         TIE.el.appendChild(TIE.im);f.el.after(TIE.el)}
-    const A=TIE.A[view],show=!!(A&&DANCE_LOOK.gpa==='_v2'&&f.el.classList.contains('on')&&f.el.naturalWidth);
+    const A=TIE.A[view],show=!!(A&&DANCE_LOOK.gpa==='_v2'&&f.el.classList.contains('on')&&viewShown(f,view)&&/grandpa_v2/.test(f.el.src));
     if(TIE.el.classList.contains('on')!==show)TIE.el.classList.toggle('on',show);if(!show)return;
     const h=f.el.offsetHeight,w=f.el.offsetWidth,s=h/f.el.naturalHeight;
     TIE.el.style.width=w+'px';TIE.el.style.height=h+'px';TIE.el.style.transform=f.el.style.transform;TIE.el.style.zIndex=f.el.style.zIndex||'';
@@ -3548,7 +3554,8 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         else{const t=now/per;if(Math.floor(t)!==n)n=Math.floor(t);ph=t-Math.floor(t)}
         // the style follows the song's tempo: a slow song — calm steps every two beats, a gentle sway; a fast one — a step on every beat, high hops, more turns
         const bpm=60000/per,style=bpm<100?'slow':bpm>=125?'fast':'mid',amp=style==='slow'?.6:style==='fast'?1.45:1,stepN=style==='slow'?Math.floor(n/2):n;
-        if(loop.trk!==TUNE.track||(loop.per&&Math.abs(per-loop.per)/loop.per>.08)){if(loop.trk!==undefined)loop.chg=n+1;loop.trk=TUNE.track}   // a new song (or its tempo just found) →
+        if(loop.trk!==TUNE.track||(loop.per&&Math.abs(per-loop.per)/loop.per>.08)){if(loop.trk!==undefined){loop.chg=n+1;if(loop.trk!==TUNE.track)for(const k of Object.keys(LOOKS))LOOK_PEND[k]=pickLookFor(k)}loop.trk=TUNE.track}
+        if(n%32===16&&ph<.05&&!loop.lk){loop.lk=1;const ks=Object.keys(LOOKS),k=ks[Math.floor(Math.random()*ks.length)];LOOK_PEND[k]=pickLookFor(k)}else if(n%32!==16)loop.lk=0;   // now and then one of them changes clothes   // a new song (or its tempo just found) →
         loop.per=per;
         const ci=n-(loop.chg??-99),allTurn=ci>=0&&ci<2?Math.min(3,Math.floor((ci+ph)/2*4)):-1;                                            // everybody turns around together
         if(n%8===0&&ph<.05&&!loop.sw){loop.sw=1;kidsSwap=!kidsSwap}else if(n%8!==0)loop.sw=0;      // the children change places every 8 beats
@@ -3599,6 +3606,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
                     const P=POSES[k],step=(k==='gpa'||k==='gma')?Math.floor(stepN/2):stepN,i=((step%4)+4)%4;
                     view=[ 'front',P[0],P[1],P[0]][i];if(i===3)sx=-1;else if(i!==0)sx=1;
                     if(i!==0)rot*=.5}
+                if(LOOK_PEND[k]!==undefined&&view==='back'){DANCE_LOOK[k]=LOOK_PEND[k];delete LOOK_PEND[k]}
                 const lk=DANCE_LOOK[k]||'';if(f.view!==view||f.look!==lk){f.view=view;f.look=lk;f.el.src=(VIEWS[k][lk]||VIEWS[k][''])[view].src}
             }
             f.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
