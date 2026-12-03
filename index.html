@@ -327,6 +327,7 @@ button,.mode-card,.tab-btn{touch-action:manipulation;-webkit-tap-highlight-color
 .tune-toggle.playing{box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(245,200,66,.55);animation:tuneGlow 1.6s ease-in-out infinite}@keyframes tuneGlow{50%{box-shadow:0 0 0 2px var(--gold),0 0 4px rgba(245,200,66,.2)}}
 .dance-fig{position:absolute;bottom:0;left:50%;width:auto;opacity:0;pointer-events:none;transform-origin:50% 100%;transition:opacity .8s;z-index:2;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));will-change:transform}
 .dance-fig.on{opacity:1}
+.fig-over{filter:none}
 .duo-fig{z-index:7;transition:opacity .35s}
 .duo-img{height:100%;width:auto;display:block}
 /* on the kippah: a little flag and a lit candle (they take turns; on the way out the candle goes out in a puff of smoke) */
@@ -1185,7 +1186,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v171';
+const APP_VERSION='v172';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3458,6 +3459,19 @@ const VIEWS={};for(const [k,n] of [['boy','boy'],['girl','girl'],['gpa','grandpa
 function pickLooks(){for(const k of Object.keys(LOOKS)){const L=LOOKS[k];const look=Math.random()<.5?'':L[1+Math.floor(Math.random()*(L.length-1))];
     DANCE_LOOK[k]=look;Object.values(VIEWS[k][look]).forEach(im=>{if(!im.src&&im.dataset.src)im.src=im.dataset.src})}}
 const DANCE_LOOK={};
+// 👔 the grandpa with the kippah wears a tie that flutters to the music: a separate picture over him, hung under his beard
+const TIE={el:null,im:null,A:{front:[148,127,15,75],a:[148,128,0,68],b:[146,160,3,85]}};    // [x, y on the 417-high picture, its slant, length]
+function tieSync(f,view,n,ph,energy){
+    if(!TIE.el){TIE.el=document.createElement('div');TIE.el.className='dance-fig fig-over';TIE.im=document.createElement('img');TIE.im.src='gpa_tie.webp';TIE.im.alt='';
+        TIE.el.appendChild(TIE.im);f.el.after(TIE.el)}
+    const A=TIE.A[view],show=!!(A&&DANCE_LOOK.gpa==='_v2'&&f.el.classList.contains('on')&&f.el.naturalWidth);
+    if(TIE.el.classList.contains('on')!==show)TIE.el.classList.toggle('on',show);if(!show)return;
+    const h=f.el.offsetHeight,w=f.el.offsetWidth,s=h/f.el.naturalHeight;
+    TIE.el.style.width=w+'px';TIE.el.style.height=h+'px';TIE.el.style.transform=f.el.style.transform;TIE.el.style.zIndex=f.el.style.zIndex||'';
+    const now=performance.now()/1000,sw=Math.sin(((n%2)+ph)*Math.PI);                     // a swing over two beats, and a little flutter on top
+    const ang=A[2]+(6+16*energy)*sw+3*energy*Math.sin(now*13);
+    TIE.im.style.cssText=`position:absolute;left:${(A[0]/f.el.naturalWidth*100).toFixed(2)}%;top:${(A[1]/f.el.naturalHeight*100).toFixed(2)}%;height:${(A[3]*s).toFixed(1)}px;width:auto;transform-origin:50% 0;transform:translateX(-50%) rotate(${ang.toFixed(1)}deg) scaleY(${(1-.06*energy*Math.abs(sw)).toFixed(3)})`;
+}
 const TURNS={boy:{at:2,beats:1},girl:{at:6,beats:1},gpa:{at:9,beats:2},gma:{at:12,beats:2}};    // when each one turns around (in a 16-beat round)
 // who dances (a choice on this device; everyone unless unticked — at least one stays)
 let DANCE_SINCE=0;
@@ -3550,6 +3564,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
                 const lk=DANCE_LOOK[k]||'';if(f.view!==view||f.look!==lk){f.view=view;f.look=lk;f.el.src=(VIEWS[k][lk]||VIEWS[k][''])[view].src}
             }
             f.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+            if(k==='gpa')tieSync(f,f.view,n,ph,Math.min(1,el/20));
         }
         // 🎩 the guest act: a tall thin one and a short round one stroll in, dance side by side, bump into each other, laugh — and stroll off
         {const D=DUOS;D.tall.el=D.tall.el||document.getElementById('duoTall');D.short.el=D.short.el||document.getElementById('duoShort');
