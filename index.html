@@ -1186,7 +1186,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v175';
+const APP_VERSION='v176';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3451,7 +3451,7 @@ function danceUI(){const b=document.getElementById('tuneDance');if(b)b.classList
 const GUY_POSES=['pose1','pose2','pose3','side','back'].map(n=>{const im=new Image();im.src='hasid_'+n+'.webp';return im});   // (loaded ahead — no flicker)
 const POSES={boy:['a','c'],girl:['a','b'],gpa:['a','b'],gma:['a','b']};          // extra dance poses (front view), beside the original picture
 // LOOKS: now and then a dancer comes in another outfit (the usual look stays the most common) — '' is the usual one
-const LOOKS={gpa:['','_v1','_v2','_v3'],gma:['','_v1','_v2'],boy:['','_v1','_v2']};    // grandpa: shtreimel / kippah+tie / glasses · grandma: red-green outfit / glasses + blue kerchief · boy: blue knitted kippah + checked shirt / glasses + red kippah
+const LOOKS={gpa:['','_v1','_v2','_v3'],gma:['','_v1','_v2'],boy:['','_v1','_v2'],girl:['','_v1']};    // grandpa: shtreimel / kippah+tie / glasses · grandma: red-green outfit / glasses + blue kerchief · boy: blue knitted kippah + checked shirt / glasses + red kippah
 const VIEWS={};for(const [k,n] of [['boy','boy'],['girl','girl'],['gpa','grandpa'],['gma','grandma']]){VIEWS[k]={};
     for(const look of LOOKS[k]||['']){VIEWS[k][look]={};
         for(const v of ['front','side','back',...(POSES[k]||[])]){const im=new Image();if(!look)im.src='dancer_'+n+(v==='front'?'':'_'+v)+'.webp';
