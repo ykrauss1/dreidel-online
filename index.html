@@ -1186,7 +1186,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v178';
+const APP_VERSION='v179';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3466,7 +3466,7 @@ function tzitzitSync(f,view,n,ph,energy,rot){
         TZ.svg=document.createElementNS(NS,'svg');TZ.svg.setAttribute('viewBox','0 0 271 419');TZ.svg.setAttribute('preserveAspectRatio','none');
         TZ.svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;overflow:visible';
         for(let i=0;i<16;i++){const p=document.createElementNS(NS,'path');p.setAttribute('fill','none');p.setAttribute('stroke-linecap','round');
-            if(i%2===0){p.setAttribute('stroke','rgba(60,60,70,.35)');p.setAttribute('stroke-width','2.6')}else{p.setAttribute('stroke','#f7f6f0');p.setAttribute('stroke-width','1.5')}
+            if(i%2===0){p.setAttribute('stroke','rgba(40,40,50,.45)');p.setAttribute('stroke-width','4')}else{p.setAttribute('stroke','#fbfaf4');p.setAttribute('stroke-width','2.4')}
             TZ.svg.appendChild(p);TZ.paths.push(p)}
         TZ.el.appendChild(TZ.svg);f.el.after(TZ.el)}
     const A=TZ.A[view],show=!!(A&&f.el.classList.contains('on')&&f.el.naturalWidth);
