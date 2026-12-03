@@ -1186,7 +1186,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v173';
+const APP_VERSION='v174';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3459,6 +3459,22 @@ const VIEWS={};for(const [k,n] of [['boy','boy'],['girl','girl'],['gpa','grandpa
 function pickLooks(){for(const k of Object.keys(LOOKS)){const L=LOOKS[k];const look=Math.random()<.5?'':L[1+Math.floor(Math.random()*(L.length-1))];
     DANCE_LOOK[k]=look;Object.values(VIEWS[k][look]).forEach(im=>{if(!im.src&&im.dataset.src)im.src=im.dataset.src})}}
 const DANCE_LOOK={};
+// 🌀 the hasidic grandpa's payot swing with the dance: in the front poses his picture has them cut off at the temple,
+//    and the lower curls hang over him as separate pictures, each swinging from its top   [file, x, y, w, h, pivot x, pivot y] on the sprite
+const PAYOT={el:null,ims:{},A:{"front":[["gpa_payot_0.webp",95,53,45,95,129.5,56],["gpa_payot_1.webp",181,77,33,101,206.0,80]],"a":[["gpa_payot_a_0.webp",104,56,35,92,130.0,59],["gpa_payot_a_1.webp",186,77,28,90,206.8,80]]}};
+Object.values(PAYOT.A).flat().forEach(r=>{const im=new Image();im.src=r[0];im.alt='';PAYOT.ims[r[0]]=im});
+function payotSync(f,view,n,ph,energy,rot){
+    if(!PAYOT.el){PAYOT.el=document.createElement('div');PAYOT.el.className='dance-fig fig-over';f.el.after(PAYOT.el)}
+    const A=PAYOT.A[view],show=!!(A&&DANCE_LOOK.gpa==='_v1'&&f.el.classList.contains('on')&&f.el.naturalWidth);
+    if(PAYOT.el.classList.contains('on')!==show)PAYOT.el.classList.toggle('on',show);if(!show)return;
+    if(PAYOT.view!==view){PAYOT.view=view;PAYOT.el.replaceChildren(...A.map(r=>PAYOT.ims[r[0]]))}
+    const W=f.el.naturalWidth,H=f.el.naturalHeight;
+    PAYOT.el.style.width=f.el.offsetWidth+'px';PAYOT.el.style.height=f.el.offsetHeight+'px';PAYOT.el.style.transform=f.el.style.transform;PAYOT.el.style.zIndex=f.el.style.zIndex||'';
+    const now=performance.now()/1000,sw=Math.sin(((n%2)+ph)*Math.PI);
+    A.forEach((r,i)=>{const im=PAYOT.ims[r[0]],[_,x,y,w,h,px,py]=r;
+        const ang=-rot*.8+(3+11*energy)*Math.sin(((n%2)+ph)*Math.PI-.5-i*.35)+1.5*energy*Math.sin(now*9+i*2);   // lags behind the body, and swings with the beat
+        im.style.cssText=`position:absolute;left:${(x/W*100).toFixed(2)}%;top:${(y/H*100).toFixed(2)}%;width:${(w/W*100).toFixed(2)}%;height:auto;transform-origin:${((px-x)/w*100).toFixed(1)}% ${((py-y)/h*100).toFixed(1)}%;transform:rotate(${ang.toFixed(1)}deg)`})
+}
 // 👔 the grandpa with the kippah wears a tie that flutters to the music: a separate picture over him, hung under his beard
 const TIE={el:null,im:null,A:{front:[148,127,15,75],a:[148,128,0,68],b:[146,160,3,85]}};    // [x, y on the 417-high picture, its slant, length]
 function tieSync(f,view,n,ph,energy){
@@ -3564,7 +3580,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
                 const lk=DANCE_LOOK[k]||'';if(f.view!==view||f.look!==lk){f.view=view;f.look=lk;f.el.src=(VIEWS[k][lk]||VIEWS[k][''])[view].src}
             }
             f.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
-            if(k==='gpa')tieSync(f,f.view,n,ph,Math.min(1,el/20));
+            if(k==='gpa'){tieSync(f,f.view,n,ph,Math.min(1,el/20));payotSync(f,f.view,n,ph,Math.min(1,el/20),rot)}
         }
         // 🎩 the guest act: a tall thin one and a short round one stroll in, dance side by side, bump into each other, laugh — and stroll off
         {const D=DUOS;D.tall.el=D.tall.el||document.getElementById('duoTall');D.short.el=D.short.el||document.getElementById('duoShort');
