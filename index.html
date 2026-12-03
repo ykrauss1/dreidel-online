@@ -707,6 +707,12 @@ body.circle-armed{touch-action:none}
 .acc-all{max-height:280px;overflow-y:auto;margin-top:4px}
 .acc-chk{cursor:pointer;gap:8px}.acc-chk.on span{color:#8fe28f}
 #tuneDemo.on{background:var(--gold);color:#1a1a2e;border-radius:8px}
+#coachBanner{position:fixed;top:10px;left:50%;transform:translate(-50%,-10px) scale(.85);z-index:950;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s,transform .35s;width:max-content;max-width:min(560px,92vw);box-sizing:border-box;background:rgba(10,16,34,.72);border:1px solid rgba(245,200,66,.45);border-radius:18px;padding:6px 22px 8px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+@media(max-width:600px){#coachBanner{top:58px}}
+#coachBanner.show{opacity:1;transform:translate(-50%,0) scale(1)}
+#coachBanner .cb-main{font-size:clamp(1.6rem,4vw,2.7rem);font-weight:800;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 22px rgba(245,200,66,.55);white-space:nowrap}
+#coachBanner .cb-sub:empty{display:none}#coachBanner .cb-sub{font-size:clamp(1rem,2.2vw,1.45rem);font-weight:700;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.8);margin-top:4px}
+#coachBanner.show .cb-main{animation:cbPop .5s ease-out}@keyframes cbPop{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 .rm-pair{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
 .rm-card{position:relative;background:#14203a;color:#fff;border:1px solid var(--gold);border-radius:16px;padding:18px 22px;width:min(380px,92vw);text-align:center;direction:rtl}
 .rm-card h3{margin:0 0 8px;color:var(--gold)}.rm-card ol{text-align:right;margin:0 0 10px;padding-right:20px;font-size:.9rem;line-height:1.6}
@@ -1179,7 +1185,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v166';
+const APP_VERSION='v167';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3630,13 +3636,24 @@ function coachTick(now,singing,loud,mode){                     // mode: 'spin' (
     COACH.on=COACH.on.filter(x=>now-x<4000);
     COACH.silent=singing?0:(COACH.silent||now);COACH.quiet=singing&&loud<.012?(COACH.quiet||now):0;
     if(now-COACH.t<4500)return;
-    const art=document.getElementById('d3Art')||document.querySelector('.dreidel-wrap');if(!art)return;
-    let say='';
-    if(mode==='dance'&&COACH.silent&&now-COACH.silent>4000)say=pick(['🎤 שירו איתו!','🎤 כולם שרים!','👏 מחאו כפיים איתו!']);
+    let say='',sub='';
+    if(mode==='dance'&&COACH.silent&&now-COACH.silent>11000){                         // nobody answers → a nudge with their names
+        const ns=coachNames();say='❓ ❓ ❓';sub='נו, מחכים לכם…'+(ns?' '+ns+' —':'')+' קדימה!'}
+    else if(mode==='dance'&&COACH.silent&&now-COACH.silent>4000)say=pick(['🎤 שירו איתו!','🎤 כולם שרים!','👏 כולם מוחאים כפיים!','👏 מחאו כפיים איתו!']);
     else if(COACH.quiet&&now-COACH.quiet>1500)say=pick(['🔊 יותר חזק!','🔊 חזק יותר!','📣 לא שומעים אתכם!']);
     else if(singing&&COACH.on.length<3&&(mode==='dance'||now-COACH.t>9000))say=pick(['⚡ יותר מהר!','👏 מחאו כפיים — יותר מהר!','💃 יותר קצב!']);
     if(!say)return;
-    COACH.t=now;floatText(art,say,'plus');
+    COACH.t=now;coachSay(say,sub);
+}
+// a few of the players' names, at random (not the default "שחקן 3")
+function coachNames(){const ns=[...new Set((G.players||[]).map(p=>(p.name||'').trim()).filter(n=>n&&!/^שחקן\s*\d+$/.test(n)))];
+    for(let i=ns.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ns[i],ns[j]]=[ns[j],ns[i]]}return ns.slice(0,3).join(', ')}
+// 📣 the coach's words — big, at the top of the stage, where everyone sees them
+function coachSay(text,sub){
+    let b=document.getElementById('coachBanner');
+    if(!b){b=document.createElement('div');b.id='coachBanner';b.dir='rtl';b.innerHTML='<div class="cb-main"></div><div class="cb-sub"></div>';document.body.appendChild(b)}
+    b.querySelector('.cb-main').textContent=text;b.querySelector('.cb-sub').textContent=sub||'';
+    b.classList.remove('show');void b.offsetWidth;b.classList.add('show');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('show'),sub?4200:2800);
 }
 (function danceLoop(){
     function loop(t){requestAnimationFrame(loop);
@@ -3656,7 +3673,7 @@ function coachTick(now,singing,loud,mode){                     // mode: 'spin' (
         if(!DANCE.demo)coachTick(now,singing,MIC.loud||0,'dance');
         if(!DANCE.demo&&!MIC.on){DANCE.quiet=DANCE.quiet||now;                                   // 💤 asleep — waiting to be woken by singing
             if(now-DANCE.quiet>4000&&now-(DANCE.zzT||0)>9000){DANCE.zzT=now;const art=document.getElementById('d3Art')||document.querySelector('.dreidel-wrap');
-                if(art)floatText(art,'💤 הפעילו מיקרופון 🎤 ושירו — כדי להעיר אותו!','plus')}}else DANCE.quiet=0;
+                coachSay('💤 הוא נרדם…','הפעילו מיקרופון 🎤 ושירו — כדי להעיר אותו!')}}else DANCE.quiet=0;
         DANCE.el+=dt*(singing?1.6:.5);
         if(!singing&&DANCE.el>9)DANCE.el=Math.max(9,DANCE.el-dt*.8);           // without singing it calms down to just dancing
         const loud=DANCE.demo?(singing?.035:.01):MIC.loud;
@@ -4358,7 +4375,7 @@ function countTo(el,a,b,dur){
 }
 function floatText(el,text,cls){
     if(!FX_ON||!el||!el.isConnected)return;
-    const [x,y]=centerOf(el);const f=document.createElement('div');f.className='fx-float '+cls;f.textContent=text;document.body.appendChild(f);
+    const [x,y]=centerOf(el);const f=document.createElement('div');f.className='fx-float '+cls;f.dir='auto';f.textContent=text;   // (dir: the "!" ends a Hebrew line on the left)document.body.appendChild(f);
     f.animate([{transform:`translate(${x}px,${y}px) translate(-50%,-50%) scale(.6)`,opacity:0},{transform:`translate(${x}px,${y-30}px) translate(-50%,-50%) scale(1.15)`,opacity:1,offset:.25},{transform:`translate(${x}px,${y-70}px) translate(-50%,-50%) scale(1)`,opacity:0}],{duration:1300,easing:'ease-out'}).finished.then(()=>f.remove()).catch(()=>f.remove());
 }
 function pulse(el,cls,ms){if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),ms||600)}
