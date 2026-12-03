@@ -1185,7 +1185,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v167';
+const APP_VERSION='v168';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4726,10 +4726,11 @@ function tuneAud(){
     const x=SONGS.list.find(o=>String(o.id)===String(TUNE.track));
     if(x&&SONGS.loaded!==x.id){if(SONGS.url){URL.revokeObjectURL(SONGS.url);SONGS.url=null}SONGS.loaded=x.id;
         if(x.cloud){                                                  // ⭐ a built-in song: streamed straight from its (signed, short-lived) link
-            const set=u=>{if(SONGS.loaded!==x.id)return;SONGS.aud.src=u;if(TUNE.playing)SONGS.aud.play().catch(()=>{})};
+            const set=u=>{if(SONGS.loaded!==x.id)return;SONGS.waiting=false;SONGS.aud.src=u;if(TUNE.playing)SONGS.aud.play().catch(()=>{})};
             if(x.url&&Date.now()-x.urlAt<5*3600e3)set(x.url);
-            else{SONGS.aud.removeAttribute('src');cloudUrl(x).then(set).catch(()=>{floatText(document.getElementById('tunePlayer')||document.body,'לא הצלחתי לטעון את השיר','minus')})}}
-        else{SONGS.url=URL.createObjectURL(x.blob);SONGS.aud.src=SONGS.url}}
+            else{SONGS.waiting=true;const a=SONGS.aud;a.pause();a.removeAttribute('src');a.load();    // (silence the old song at once — not a second of it while the new link comes)
+                cloudUrl(x).then(set).catch(()=>{SONGS.waiting=false;floatText(document.getElementById('tunePlayer')||document.body,'לא הצלחתי לטעון את השיר','minus')})}}
+        else{SONGS.waiting=false;SONGS.url=URL.createObjectURL(x.blob);SONGS.aud.src=SONGS.url}}
     return x?SONGS.aud:null;
 }
 function tuneChoose(v,back){
@@ -4774,6 +4775,9 @@ async function cloudSongsLoad(){
     const old=new Map((SONGS.list||[]).filter(x=>x.cloud).map(x=>[x.id,x]));
     SONGS.cloud.forEach(x=>{const o=old.get(x.id);if(o&&o.path===x.path){x.url=o.url;x.urlAt=o.urlAt}});
     SONGS.list=[...SONGS.cloud,...(SONGS.local||[])];
+    const need=SONGS.cloud.filter(x=>!x.url);
+    if(need.length)sbClient().storage.from('dreidel-songs').createSignedUrls(need.map(x=>x.path),6*3600).then(({data})=>{
+        (data||[]).forEach(d=>{const x=need.find(y=>y.path===d.path);if(x&&d.signedUrl){x.url=d.signedUrl;x.urlAt=Date.now()}})}).catch(()=>{});
     let saved=null;try{saved=localStorage.getItem('dreidel_tune')}catch(e){}
     if(saved&&saved[0]==='c'&&TUNE.track==='maoz'&&!TUNE.playing&&SONGS.cloud.some(x=>x.id===saved))TUNE.track=saved;
     if(tuneIsFile()&&!SONGS.list.some(x=>String(x.id)===TUNE.track)){TUNE.track='maoz'}
@@ -4866,7 +4870,7 @@ function tunePlay(from){
         const a=tuneAud();if(!a){TUNE.track='maoz';tuneFillList();return tunePlay(from)}
         if(typeof from==='number')a.currentTime=from;
         document.getElementById('tunePlayer').classList.remove('hidden');
-        TUNE.playing=true;a.play().catch(()=>{TUNE.playing=false;tuneUI()});tuneUI();setTimeout(()=>songBeat(TUNE.track),300);return;
+        TUNE.playing=true;if(!SONGS.waiting)a.play().catch(()=>{TUNE.playing=false;tuneUI()});tuneUI();setTimeout(()=>songBeat(TUNE.track),300);return;   // (a cloud song still fetching its link starts by itself)
     }
     const ctx=getMusicCtx();if(!ctx){uiAlert('הדפדפן הזה לא מאפשר להשמיע מוזיקה.');return}try{ctx.resume&&ctx.resume()}catch(e){}
     tuneHalt();
