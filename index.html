@@ -327,7 +327,7 @@ button,.mode-card,.tab-btn{touch-action:manipulation;-webkit-tap-highlight-color
 .tune-toggle.playing{box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(245,200,66,.55);animation:tuneGlow 1.6s ease-in-out infinite}@keyframes tuneGlow{50%{box-shadow:0 0 0 2px var(--gold),0 0 4px rgba(245,200,66,.2)}}
 .dance-fig{position:absolute;bottom:0;left:50%;width:auto;opacity:0;pointer-events:none;transform-origin:50% 100%;transition:opacity .8s;z-index:2;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));will-change:transform}
 .dance-fig.on{opacity:1}
-.fig-over{filter:none}
+.fig-over{filter:none;transition:none!important}
 .duo-fig{z-index:7;transition:opacity .35s}
 .duo-img{height:100%;width:auto;display:block}
 /* on the kippah: a little flag and a lit candle (they take turns; on the way out the candle goes out in a puff of smoke) */
@@ -1186,7 +1186,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v180';
+const APP_VERSION='v182';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3451,16 +3451,23 @@ function danceUI(){const b=document.getElementById('tuneDance');if(b)b.classList
 const GUY_POSES=['pose1','pose2','pose3','side','back'].map(n=>{const im=new Image();im.src='hasid_'+n+'.webp';return im});   // (loaded ahead — no flicker)
 const POSES={boy:['a','c'],girl:['a','b'],gpa:['a','b'],gma:['a','b']};          // extra dance poses (front view), beside the original picture
 // LOOKS: now and then a dancer comes in another outfit (the usual look stays the most common) — '' is the usual one
-const LOOKS={gpa:['','_v1','_v2','_v3'],gma:['','_v1','_v2'],boy:['','_v1','_v2'],girl:['','_v1','_v2']};    // grandpa: shtreimel / kippah+tie / glasses · grandma: red-green outfit / glasses + blue kerchief · boy: hasidic cap + payos / glasses + red knitted kippah
+const LOOKS={gpa:['','_v1','_v2','_v3'],gma:['','_v1','_v2','_v3'],boy:['','_v1','_v2'],girl:['','_v1','_v2']};    // grandpa: shtreimel / kippah+tie / glasses · grandma: red-green outfit / glasses + blue kerchief / grey sheitel (only as the wife of the grandpa with the tie) · boy: hasidic cap + payos / glasses + red knitted kippah
 const VIEWS={};for(const [k,n] of [['boy','boy'],['girl','girl'],['gpa','grandpa'],['gma','grandma']]){VIEWS[k]={};
     for(const look of LOOKS[k]||['']){VIEWS[k][look]={};
         for(const v of ['front','side','back',...(POSES[k]||[])]){const im=new Image();if(!look)im.src='dancer_'+n+(v==='front'?'':'_'+v)+'.webp';
             else im.dataset.src='dancer_'+n+look+(v==='front'?'':'_'+v)+'.webp';VIEWS[k][look][v]=im}}}   // (other looks load only when chosen)
 const LOOK_PEND={};      // a new outfit waiting for its moment: it is put on while that character has his back to us
-function pickLookFor(k){const L=LOOKS[k];let look;do{look=Math.random()<.4?'':L[1+Math.floor(Math.random()*(L.length-1))]}while(L.length>1&&look===(DANCE_LOOK[k]||''));
+const COUPLE={gpa:'_v2',gma:'_v3'};   // the modern grandpa (kippah and tie) and his wife in a grey sheitel always come together
+function lookNow(k){return LOOK_PEND[k]!==undefined?LOOK_PEND[k]:(DANCE_LOOK[k]||'')}
+function loadLook(k,look){Object.values(VIEWS[k][look]).forEach(im=>{if(!im.src&&im.dataset.src)im.src=im.dataset.src})}
+function pairLooks(set){        // set = DANCE_LOOK (at the start) or LOOK_PEND (later)
+    const g=k=>set===LOOK_PEND?lookNow(k):(set[k]||'');
+    if(g('gpa')===COUPLE.gpa&&g('gma')!==COUPLE.gma){set.gma=COUPLE.gma;loadLook('gma',COUPLE.gma)}
+    else if(g('gpa')!==COUPLE.gpa&&g('gma')===COUPLE.gma){const L=LOOKS.gma.filter(x=>x!==COUPLE.gma);set.gma=L[Math.floor(Math.random()*L.length)];loadLook('gma',set.gma)}}
+function pickLookFor(k){const L=k==='gma'?LOOKS.gma.filter(x=>x!==COUPLE.gma):LOOKS[k];let look;do{look=Math.random()<.4?'':L[1+Math.floor(Math.random()*(L.length-1))]}while(L.length>1&&look===(DANCE_LOOK[k]||''));
     Object.values(VIEWS[k][look]).forEach(im=>{if(!im.src&&im.dataset.src)im.src=im.dataset.src});return look}
-function pickLooks(){for(const k of Object.keys(LOOKS)){const L=LOOKS[k];const look=Math.random()<.5?'':L[1+Math.floor(Math.random()*(L.length-1))];
-    DANCE_LOOK[k]=look;Object.values(VIEWS[k][look]).forEach(im=>{if(!im.src&&im.dataset.src)im.src=im.dataset.src})}}
+function pickLooks(){for(const k of Object.keys(LOOKS)){const L=k==='gma'?LOOKS.gma.filter(x=>x!==COUPLE.gma):LOOKS[k];const look=Math.random()<.5?'':L[1+Math.floor(Math.random()*(L.length-1))];
+    DANCE_LOOK[k]=look;loadLook(k,look)}pairLooks(DANCE_LOOK)}
 const DANCE_LOOK={};
 // is the picture on screen really this pose (and loaded)? — otherwise an overlay would be drawn for a pose that isn't showing yet
 function viewShown(f,view){const im=f.el;if(!im.complete||!im.naturalWidth)return false;const nm=(im.currentSrc||im.src).split('/').pop();
@@ -3476,7 +3483,7 @@ function tzitzitSync(f,view,n,ph,energy,rot){
             TZ.svg.appendChild(p);TZ.paths.push(p)}
         TZ.el.appendChild(TZ.svg);f.el.after(TZ.el)}
     const A=TZ.A[view],show=!!(A&&f.el.classList.contains('on')&&viewShown(f,view));
-    if(TZ.el.classList.contains('on')!==show)TZ.el.classList.toggle('on',show);if(!show)return;
+    if(TZ.el.classList.contains('on')!==show)TZ.el.classList.toggle('on',show);TZ.el.style.opacity=show?getComputedStyle(f.el).opacity:0;if(!show)return;
     TZ.el.style.width=f.el.offsetWidth+'px';TZ.el.style.height=f.el.offsetHeight+'px';TZ.el.style.transform=f.el.style.transform;TZ.el.style.zIndex=f.el.style.zIndex||'';
     const sx=271/f.el.naturalWidth,sy=419/f.el.naturalHeight,now=performance.now()/1000,beat=((n%2)+ph)*Math.PI,L=54;
     let k=0;
@@ -3494,7 +3501,7 @@ Object.values(PAYOT.A).flat().forEach(r=>{const im=new Image();im.src=r[0];im.al
 function payotSync(f,view,n,ph,energy,rot){
     if(!PAYOT.el){PAYOT.el=document.createElement('div');PAYOT.el.className='dance-fig fig-over';f.el.after(PAYOT.el)}
     const A=PAYOT.A[view],show=!!(A&&DANCE_LOOK.gpa==='_v1'&&f.el.classList.contains('on')&&viewShown(f,view)&&/grandpa_v1/.test(f.el.src));
-    if(PAYOT.el.classList.contains('on')!==show)PAYOT.el.classList.toggle('on',show);if(!show)return;
+    if(PAYOT.el.classList.contains('on')!==show)PAYOT.el.classList.toggle('on',show);PAYOT.el.style.opacity=show?getComputedStyle(f.el).opacity:0;if(!show)return;
     if(PAYOT.view!==view){PAYOT.view=view;PAYOT.el.replaceChildren(...A.map(r=>PAYOT.ims[r[0]]))}
     const W=f.el.naturalWidth,H=f.el.naturalHeight;
     PAYOT.el.style.width=f.el.offsetWidth+'px';PAYOT.el.style.height=f.el.offsetHeight+'px';PAYOT.el.style.transform=f.el.style.transform;PAYOT.el.style.zIndex=f.el.style.zIndex||'';
@@ -3504,16 +3511,16 @@ function payotSync(f,view,n,ph,energy,rot){
         im.style.cssText=`position:absolute;left:${(x/W*100).toFixed(2)}%;top:${(y/H*100).toFixed(2)}%;width:${(w/W*100).toFixed(2)}%;height:auto;transform-origin:${((px-x)/w*100).toFixed(1)}% ${((py-y)/h*100).toFixed(1)}%;transform:rotate(${ang.toFixed(1)}deg)`})
 }
 // 👔 the grandpa with the kippah wears a tie that flutters to the music: a separate picture over him, hung under his beard
-const TIE={el:null,im:null,A:{front:[148,127,15,75],a:[148,128,0,68],b:[146,160,3,85]}};    // [x, y on the 417-high picture, its slant, length]
+const TIE={el:null,im:null,A:{front:[148,127,7,75],a:[148,128,0,68],b:[146,160,3,85]}};    // [x, y on the 417-high picture, its slant, length]
 function tieSync(f,view,n,ph,energy){
     if(!TIE.el){TIE.el=document.createElement('div');TIE.el.className='dance-fig fig-over';TIE.im=document.createElement('img');TIE.im.src='gpa_tie.webp';TIE.im.alt='';
         TIE.el.appendChild(TIE.im);f.el.after(TIE.el)}
     const A=TIE.A[view],show=!!(A&&DANCE_LOOK.gpa==='_v2'&&f.el.classList.contains('on')&&viewShown(f,view)&&/grandpa_v2/.test(f.el.src));
-    if(TIE.el.classList.contains('on')!==show)TIE.el.classList.toggle('on',show);if(!show)return;
+    if(TIE.el.classList.contains('on')!==show)TIE.el.classList.toggle('on',show);TIE.el.style.opacity=show?getComputedStyle(f.el).opacity:0;if(!show)return;
     const h=f.el.offsetHeight,w=f.el.offsetWidth,s=h/f.el.naturalHeight;
     TIE.el.style.width=w+'px';TIE.el.style.height=h+'px';TIE.el.style.transform=f.el.style.transform;TIE.el.style.zIndex=f.el.style.zIndex||'';
     const now=performance.now()/1000,sw=Math.sin(((n%2)+ph)*Math.PI);                     // a swing over two beats, and a little flutter on top
-    const ang=A[2]+(6+16*energy)*sw+3*energy*Math.sin(now*13);
+    const ang=A[2]+(3+8*energy)*sw+1.5*energy*Math.sin(now*13);
     TIE.im.style.cssText=`position:absolute;left:${(A[0]/f.el.naturalWidth*100).toFixed(2)}%;top:${(A[1]/f.el.naturalHeight*100).toFixed(2)}%;height:${(A[3]*s).toFixed(1)}px;width:auto;transform-origin:50% 0;transform:translateX(-50%) rotate(${ang.toFixed(1)}deg) scaleY(${(1-.06*energy*Math.abs(sw)).toFixed(3)})`;
 }
 const TURNS={boy:{at:2,beats:1},girl:{at:6,beats:1},gpa:{at:9,beats:2},gma:{at:12,beats:2}};    // when each one turns around (in a 16-beat round)
@@ -3554,8 +3561,8 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         else{const t=now/per;if(Math.floor(t)!==n)n=Math.floor(t);ph=t-Math.floor(t)}
         // the style follows the song's tempo: a slow song — calm steps every two beats, a gentle sway; a fast one — a step on every beat, high hops, more turns
         const bpm=60000/per,style=bpm<100?'slow':bpm>=125?'fast':'mid',amp=style==='slow'?.6:style==='fast'?1.45:1,stepN=style==='slow'?Math.floor(n/2):n;
-        if(loop.trk!==TUNE.track||(loop.per&&Math.abs(per-loop.per)/loop.per>.08)){if(loop.trk!==undefined){loop.chg=n+1;if(loop.trk!==TUNE.track)for(const k of Object.keys(LOOKS))LOOK_PEND[k]=pickLookFor(k)}loop.trk=TUNE.track}
-        if(n%32===16&&ph<.05&&!loop.lk){loop.lk=1;const ks=Object.keys(LOOKS),k=ks[Math.floor(Math.random()*ks.length)];LOOK_PEND[k]=pickLookFor(k)}else if(n%32!==16)loop.lk=0;   // now and then one of them changes clothes   // a new song (or its tempo just found) →
+        if(loop.trk!==TUNE.track||(loop.per&&Math.abs(per-loop.per)/loop.per>.08)){if(loop.trk!==undefined){loop.chg=n+1;if(loop.trk!==TUNE.track)for(const k of Object.keys(LOOKS))LOOK_PEND[k]=pickLookFor(k);pairLooks(LOOK_PEND)}loop.trk=TUNE.track}
+        if(n%32===16&&ph<.05&&!loop.lk){loop.lk=1;const ks=Object.keys(LOOKS),k=ks[Math.floor(Math.random()*ks.length)];LOOK_PEND[k]=pickLookFor(k);pairLooks(LOOK_PEND)}else if(n%32!==16)loop.lk=0;   // now and then one of them changes clothes   // a new song (or its tempo just found) →
         loop.per=per;
         const ci=n-(loop.chg??-99),allTurn=ci>=0&&ci<2?Math.min(3,Math.floor((ci+ph)/2*4)):-1;                                            // everybody turns around together
         if(n%8===0&&ph<.05&&!loop.sw){loop.sw=1;kidsSwap=!kidsSwap}else if(n%8!==0)loop.sw=0;      // the children change places every 8 beats
