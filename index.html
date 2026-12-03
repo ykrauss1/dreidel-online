@@ -1186,7 +1186,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v182';
+const APP_VERSION='v183';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3472,6 +3472,22 @@ const DANCE_LOOK={};
 // is the picture on screen really this pose (and loaded)? — otherwise an overlay would be drawn for a pose that isn't showing yet
 function viewShown(f,view){const im=f.el;if(!im.complete||!im.naturalWidth)return false;const nm=(im.currentSrc||im.src).split('/').pop();
     return view==='front'?/^dancer_[a-z]+(_v\d)?\.webp/.test(nm):nm.includes('_'+view+'.')}
+// 📿 the sheitel grandma's thin gold chain with a little pendant, swinging with the dance   [left x,y, right x,y, bottom x,y] on her 281×378 picture
+const NECK={el:null,ch:null,hi:null,pd:null,A:{front:[120,103,155,104,137,118],a:[120,104,155,105,138,118],b:[125,101,156,101,141,116],side:[136,108,161,100,139,120]}};
+function neckSync(f,view,n,ph,energy,rot){
+    if(!NECK.el){const NS='http://www.w3.org/2000/svg',mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+        NECK.el=document.createElement('div');NECK.el.className='dance-fig fig-over';
+        const sv=mk('svg',{viewBox:'0 0 281 378',preserveAspectRatio:'none'});sv.style.cssText='position:absolute;inset:0;width:100%;height:100%;overflow:visible';
+        NECK.ch=mk('path',{fill:'none',stroke:'#b8902e','stroke-width':'1.6','stroke-linecap':'round'});NECK.hi=mk('path',{fill:'none',stroke:'#f6dc84','stroke-width':'.7','stroke-linecap':'round'});
+        NECK.pd=mk('circle',{r:'2.8',fill:'#e2bd4f',stroke:'#9c7622','stroke-width':'.7'});sv.append(NECK.ch,NECK.hi,NECK.pd);NECK.el.appendChild(sv);f.el.after(NECK.el)}
+    const A=NECK.A[view],show=!!(A&&DANCE_LOOK.gma==='_v3'&&f.el.classList.contains('on')&&viewShown(f,view)&&/grandma_v3/.test(f.el.src));
+    if(NECK.el.classList.contains('on')!==show)NECK.el.classList.toggle('on',show);NECK.el.style.opacity=show?getComputedStyle(f.el).opacity:0;if(!show)return;
+    NECK.el.style.width=f.el.offsetWidth+'px';NECK.el.style.height=f.el.offsetHeight+'px';NECK.el.style.transform=f.el.style.transform;NECK.el.style.zIndex=f.el.style.zIndex||'';
+    const [lx,ly,rx,ry,bx,by]=A,now=performance.now()/1000,sw=Math.sin(((n%2)+ph)*Math.PI-.6);
+    const dx=-rot*.35+(1.5+4*energy)*sw+.6*energy*Math.sin(now*9),dy=Math.abs(sw)*-1.2*energy;     // the pendant lags and swings; the chain follows it
+    const X=bx+dx,Y=by+dy,d=`M${lx} ${ly}Q${(lx+X)/2-2} ${Y+1} ${X.toFixed(1)} ${Y.toFixed(1)}Q${(rx+X)/2+2} ${Y+1} ${rx} ${ry}`;
+    NECK.ch.setAttribute('d',d);NECK.hi.setAttribute('d',d);NECK.pd.setAttribute('cx',X.toFixed(1));NECK.pd.setAttribute('cy',(Y+2.6).toFixed(1));
+}
 // 🧶 the boy's tzitzit: white strings drawn over his hips, swinging with the dance (they lag a little behind his body)
 const TZ={el:null,svg:null,paths:[],A:{front:[[95,222],[166,229]],a:[[107,220],[177,220]],c:[[118,270],[179,270]],side:[[150,226]],back:[[112,242],[177,242]]}};
 function tzitzitSync(f,view,n,ph,energy,rot){
@@ -3619,6 +3635,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
             f.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
             if(k==='gpa'){tieSync(f,f.view,n,ph,Math.min(1,el/20));payotSync(f,f.view,n,ph,Math.min(1,el/20),rot)}
             if(k==='boy')tzitzitSync(f,f.view,n,ph,Math.min(1,el/20),rot);
+            if(k==='gma')neckSync(f,f.view,n,ph,Math.min(1,el/20),rot);
         }
         // 🎩 the guest act: a tall thin one and a short round one stroll in, dance side by side, bump into each other, laugh — and stroll off
         {const D=DUOS;D.tall.el=D.tall.el||document.getElementById('duoTall');D.short.el=D.short.el||document.getElementById('duoShort');
