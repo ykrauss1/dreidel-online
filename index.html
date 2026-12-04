@@ -557,15 +557,15 @@ body:has(#gameScreen:not(.hidden)) .app-copy{display:none}   /* on the home scre
     .power-bar-bg{width:200px;height:12px}.power-label{font-size:1rem}
     .waiting-text{font-size:1rem}
     /* online: the video gets the whole left side, the log goes under the cards */
-    .game-layout.with-video{grid-template-columns:minmax(240px,300px) minmax(320px,400px) 1fr;
+    .game-layout.with-video:not(.vid-off){grid-template-columns:minmax(240px,300px) minmax(320px,400px) 1fr;
         grid-template-areas:"top top top" "players dreidel video" "log controls video"}
-    .game-layout.with-video .game-sidebar{display:contents}
-    .game-layout.with-video #videoSection{grid-area:video;align-self:start;margin-top:10px}
-    .game-layout.with-video #videoSection.v-stack{justify-self:end;width:min(100%,330px)}   /* just two cameras: one above the other, in a narrow column that hides less of the room */
-    .game-layout.with-video #videoSection.v-stack .video-tile{flex-basis:100%}
-    .game-layout.with-video #logPanel{grid-area:log;align-self:start}
-    .game-layout.with-video .log-entries{max-height:160px}
-    .game-layout.with-video .players-grid{grid-template-columns:1fr 1fr}
+    .game-layout.with-video:not(.vid-off) .game-sidebar{display:contents}
+    .game-layout.with-video:not(.vid-off) #videoSection{grid-area:video;align-self:start;margin-top:10px}
+    .game-layout.with-video:not(.vid-off) #videoSection.v-stack{justify-self:end;width:min(100%,330px)}   /* just two cameras: one above the other, in a narrow column that hides less of the room */
+    .game-layout.with-video:not(.vid-off) #videoSection.v-stack .video-tile{flex-basis:100%}
+    .game-layout.with-video:not(.vid-off) #logPanel{grid-area:log;align-self:start}
+    .game-layout.with-video:not(.vid-off) .log-entries{max-height:160px}
+    .game-layout.with-video:not(.vid-off) .players-grid{grid-template-columns:1fr 1fr}
     .video-tile .vid-name{font-size:1rem;padding:18px 10px 6px}
     .video-tile .vid-amt{font-size:1.05rem}
     .video-tile .vid-turn{font-size:.9rem}
@@ -1195,7 +1195,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v190';
+const APP_VERSION='v191';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -6181,12 +6181,20 @@ function attachRemote(pid,track){
     const v=tile.querySelector('video');if(v.play)v.play().catch(()=>{});
 }
 // 🙈 fold the video windows away (the cameras and voices stay on) — a small pill in the corner brings them back
-function vidFold(on){const v=document.getElementById('videoSection');v.classList.toggle('vid-folded',on);try{sessionStorage.setItem('dreidel_vid_fold',on?'1':'')}catch(e){}vidPillUpdate()}
+function vidFold(on,auto){if(!auto)VIDAUTO.folded=false;const v=document.getElementById('videoSection');v.classList.toggle('vid-folded',on);document.querySelector('.game-layout').classList.toggle('vid-off',on);   // folded = the screen is laid out as if there were no video at all
+    if(!auto)try{sessionStorage.setItem('dreidel_vid_fold',on?'1':'')}catch(e){}vidPillUpdate()}
 function vidPillUpdate(){const v=document.getElementById('videoSection'),p=document.getElementById('vidPill');if(!v||!p)return;
     const show=v.classList.contains('vid-folded')&&!v.classList.contains('hidden')&&!document.getElementById('gameScreen').classList.contains('hidden');
     p.classList.toggle('hidden',!show);if(show){const n=document.querySelectorAll('#videoGrid .video-tile').length;document.getElementById('vidPillN').textContent=n?n+' חלונות':'וידאו'}}
 setInterval(vidPillUpdate,1500);
-try{if(sessionStorage.getItem('dreidel_vid_fold'))document.getElementById('videoSection').classList.add('vid-folded')}catch(e){}
+// 💃 while the dreidel dances (ours, or the dance shared from another home) the windows fold away by themselves and come back after;
+//    a tap on the pill during the dance brings them back and they stay
+const VIDAUTO={dancing:false,folded:false};
+setInterval(()=>{const d=!!(DANCE.on||(PS.on&&PS.kind==='dance'));if(d===VIDAUTO.dancing)return;VIDAUTO.dancing=d;
+    const v=document.getElementById('videoSection');
+    if(d){if(!v.classList.contains('vid-folded')){vidFold(true,true);VIDAUTO.folded=true}}
+    else if(VIDAUTO.folded){VIDAUTO.folded=false;vidFold(false,true)}},300);
+try{if(sessionStorage.getItem('dreidel_vid_fold')){document.getElementById('videoSection').classList.add('vid-folded');document.querySelector('.game-layout').classList.add('vid-off')}}catch(e){}
 function updateVidPlaceholder(){
     // the big "turn on camera" button stays until I turn mine on
     document.getElementById('vidPlaceholder')?.classList.toggle('hidden',!!localStream);
