@@ -1188,7 +1188,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v186';
+const APP_VERSION='v187';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -1547,7 +1547,7 @@ async function pickMail(){
     if(!emails.length){uiAlert('לא נמצאו כתובות מייל למשתמשים שנבחרו.');return}
     sendEmail('🕎 הזמנה למשחק סביבון — קוד חדר '+ROOM_CODE,inviteText(),emails);
 }
-// ── 🔔 invitations to me: a banner with "join" (checked when the game opens, and every half minute while not in a game) ──
+// ── 🔔 invitations to me: a banner with "join" (checked when the game opens, when the tab comes back into view, and every 10 seconds while not in a game) ──
 const INV={cur:null,later:new Set()};
 async function invPoll(){
     if(AUTH.bypass||!AUTH.allowed||document.hidden)return;
@@ -1565,7 +1565,7 @@ async function invJoin(){
     joinRoomCode(r.room,r.room_type);
 }
 function invLater(){if(INV.cur)INV.later.add(INV.cur.id);INV.cur=null;document.getElementById('invBanner').classList.add('hidden')}
-setInterval(invPoll,30000);
+setInterval(invPoll,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(invPoll,300)});   // every 10 s, and at once when the tab comes back into view
 // a link with ?fam=CODE → that family is added to this device
 (function famFromLink(){const k=(new URLSearchParams(location.search).get('fam')||'').toUpperCase();
     if(FK_RE.test(k))setTimeout(()=>famFetch(k,true).then(f=>{if(f){famRemember(k);if(!lsGet('dreidel_my_fam'))lsSet('dreidel_my_fam',k);floatText(document.body,`👨‍👩‍👧 ${f.name} נוספה למכשיר`,'plus');famBtnsUI()}}),900)})();
