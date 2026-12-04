@@ -557,6 +557,8 @@ body:has(#gameScreen:not(.hidden)) .app-copy{display:none}   /* on the home scre
         grid-template-areas:"top top top" "players dreidel video" "log controls video"}
     .game-layout.with-video .game-sidebar{display:contents}
     .game-layout.with-video #videoSection{grid-area:video;align-self:start;margin-top:10px}
+    .game-layout.with-video #videoSection.v-stack{justify-self:end;width:min(100%,330px)}   /* just two cameras: one above the other, in a narrow column that hides less of the room */
+    .game-layout.with-video #videoSection.v-stack .video-tile{flex-basis:100%}
     .game-layout.with-video #logPanel{grid-area:log;align-self:start}
     .game-layout.with-video .log-entries{max-height:160px}
     .game-layout.with-video .players-grid{grid-template-columns:1fr 1fr}
@@ -1186,7 +1188,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v185';
+const APP_VERSION='v186';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -6116,6 +6118,7 @@ function updateVidPlaceholder(){
     const n=document.querySelectorAll('#videoGrid .video-tile:not(.hidden)').length;
     const g=document.getElementById('videoGrid');
     g.classList.toggle('cols-1',n<=1);g.classList.toggle('cols-3',n>=5);
+    document.getElementById('videoSection')?.classList.toggle('v-stack',n===2);
     updateVideoTiles();
 }
 // name, coins and "their turn" on every video tile
