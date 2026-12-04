@@ -374,7 +374,7 @@ body.dancing #danceStopFloat{display:block}
 .pick-card h3{margin:0;color:var(--gold);text-align:center}.pick-tools{display:flex;gap:8px}.pick-tools .input{flex:1}
 .pick-list{overflow:auto;min-height:80px;max-height:46vh;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:4px}
 .pick-list label{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:1rem}.pick-list label:hover{background:rgba(255,255,255,.06)}
-.pick-list input{width:20px;height:20px;accent-color:#f5c842}.pick-count{font-size:.85rem;color:var(--text-dim);text-align:center}
+.pick-list input{width:20px;height:20px;accent-color:#f5c842}.pick-list .on-dot{width:10px;height:10px;border-radius:50%;background:#556;flex:0 0 auto}.pick-list .on-dot.on{background:#3ddc6a;box-shadow:0 0 6px #3ddc6a}.pick-list .on-dot.busy{background:#f5a742;box-shadow:0 0 6px #f5a742}.pick-list .on-st{margin-inline-start:auto;font-size:.75rem;color:var(--text-dim)}.pick-count{font-size:.85rem;color:var(--text-dim);text-align:center}
 .pick-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.pick-note{font-size:.72rem;color:var(--text-dim);text-align:center}
 .inv-banner{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9400;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:94vw;background:#1d2450;border:2px solid var(--gold);border-radius:14px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:1rem}
 .inv-banner.hidden{display:none}
@@ -1188,7 +1188,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v187';
+const APP_VERSION='v188';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -1266,6 +1266,7 @@ async function authCheck(again){
     setTimeout(cloudSongsLoad,600);                                   // ⭐ the built-in songs
     if(again)floatText(document.body,'ברוכים הבאים! 🕎','plus');
     setTimeout(invPoll,1200);
+    setTimeout(onlineJoin,1500);
     if(AUTH.admin){try{const w=await sbRpc('dreidel_request_list');accBadge(w.length);if(w.length)floatText(document.body,`🔔 ${w.length} ממתינים לאישור — בהגדרות`,'plus')}catch(e){}}
     return true;
 }
@@ -1528,8 +1529,9 @@ async function pickOpen(){
 function pickClose(){document.getElementById('pickModal').classList.add('hidden')}
 function pickRender(){
     const q=(document.getElementById('pickQ').value||'').trim().toLowerCase(),box=document.getElementById('pickList');
-    const rows=PICK.players.filter(p=>!q||(p.username||'').toLowerCase().includes(q));
-    box.innerHTML=rows.length?rows.map(p=>`<label><input type="checkbox" ${PICK.sel.has(p.id)?'checked':''} onchange="pickTick('${p.id}',this.checked)"> ${esc(p.username||'?')}</label>`).join(''):'<div style="padding:10px;color:var(--text-dim)">אין משתמשים מאושרים'+(q?' בשם הזה':' עדיין')+'.</div>';
+    const st=p=>HERE.who[p.id]?(HERE.who[p.id].busy?2:1):0;     // 1 = here now, 2 = here but in a game, 0 = not here
+    const rows=PICK.players.filter(p=>!q||(p.username||'').toLowerCase().includes(q)).sort((x,y)=>((st(y)===1)-(st(x)===1))||((st(y)>0)-(st(x)>0)));
+    box.innerHTML=rows.length?rows.map(p=>{const s=st(p);return `<label><input type="checkbox" ${PICK.sel.has(p.id)?'checked':''} onchange="pickTick('${p.id}',this.checked)"><span class="on-dot${s===1?' on':s===2?' busy':''}"></span>${esc(p.username||'?')}<span class="on-st">${s===1?'מחובר עכשיו':s===2?'באמצע משחק':''}</span></label>`}).join(''):'<div style="padding:10px;color:var(--text-dim)">אין משתמשים מאושרים'+(q?' בשם הזה':' עדיין')+'.</div>';
     document.getElementById('pickCount').textContent=PICK.sel.size?`נבחרו ${PICK.sel.size}`:'';
 }
 function pickTick(id,on){on?PICK.sel.add(id):PICK.sel.delete(id);document.getElementById('pickCount').textContent=PICK.sel.size?`נבחרו ${PICK.sel.size}`:''}
@@ -1547,6 +1549,22 @@ async function pickMail(){
     if(!emails.length){uiAlert('לא נמצאו כתובות מייל למשתמשים שנבחרו.');return}
     sendEmail('🕎 הזמנה למשחק סביבון — קוד חדר '+ROOM_CODE,inviteText(),emails);
 }
+// ── 🟢 who is here right now: every signed-in player joins one shared presence channel (its name starts with room_ so the existing realtime rules cover it) ──
+const HERE={ch:null,me:null,who:{},busy:null};
+function onlineBusy(){return !!((typeof ROOM_CODE!=='undefined'&&ROOM_CODE&&channel)||!document.getElementById('gameScreen').classList.contains('hidden'))}
+async function onlineJoin(){
+    if(AUTH.bypass||!AUTH.allowed||HERE.ch)return;
+    try{const c=sbClient();const {data:{session}}=await c.auth.getSession();if(!session)return;HERE.me=session.user.id;
+        if(c.realtime&&c.realtime.setAuth)await c.realtime.setAuth(session.access_token);
+        const ch=c.channel('room__online',{config:{private:true,presence:{key:HERE.me}}});HERE.ch=ch;
+        ch.on('presence',{event:'sync'},()=>{const st=ch.presenceState(),w={};
+            for(const k in st){if(k===HERE.me)continue;const m=st[k];w[k]={busy:m.some(x=>x.busy)&&!m.some(x=>!x.busy)}}   // here on two devices, one free → free
+            HERE.who=w;if(!document.getElementById('pickModal').classList.contains('hidden'))pickRender()});
+        ch.subscribe(stt=>{if(stt==='SUBSCRIBED'){HERE.busy=null;onlineTrack()}else if(stt==='CHANNEL_ERROR'||stt==='TIMED_OUT'){try{c.removeChannel(ch)}catch(e){}HERE.ch=null;setTimeout(onlineJoin,20000)}});
+    }catch(e){HERE.ch=null}
+}
+function onlineTrack(){if(!HERE.ch)return;const b=onlineBusy();if(b===HERE.busy)return;HERE.busy=b;try{HERE.ch.track({u:AUTH.user||'',busy:b})}catch(e){}}
+setInterval(()=>{if(!HERE.ch)onlineJoin();else onlineTrack()},5000);
 // ── 🔔 invitations to me: a banner with "join" (checked when the game opens, when the tab comes back into view, and every 10 seconds while not in a game) ──
 const INV={cur:null,later:new Set()};
 async function invPoll(){
