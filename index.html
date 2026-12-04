@@ -771,6 +771,7 @@ body.rm-mg .mg{z-index:99500}
     <div class="pick-note">ההזמנה מופיעה אצלם בתוך המשחק — כשהמשחק פתוח אצלם, או ברגע שיפתחו אותו.</div>
   </div>
 </div>
+<div class="inv-banner hidden" id="pushOffer" role="dialog"><span>🔔 לקבל הזמנות למשחק גם כשהאתר סגור?</span><button type="button" class="btn btn-gold btn-sm" onclick="pushEnable(true)">כן, הפעל התראות</button><button type="button" class="btn btn-outline btn-sm" onclick="pushOfferLater()">לא עכשיו</button></div>
 <div class="inv-banner hidden" id="invBanner" role="alert"><span id="invText"></span><button type="button" class="btn btn-gold btn-sm" onclick="invJoin()">הצטרף</button><button type="button" class="btn btn-outline btn-sm" onclick="invLater()">לא עכשיו</button></div>
 <div class="auth-gate hidden" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <div class="auth-card">
@@ -1064,6 +1065,7 @@ body.rm-mg .mg{z-index:99500}
   <div id="demoRow" class="settings-row hidden" style="margin-top:8px"><span>🎬 דמו ריקוד עם שיר (מנהל)</span><button type="button" class="btn btn-gold btn-sm" id="demoBtn" onclick="danceDemo()">▶ הפעל דמו</button></div>
   <div id="accBox" class="hidden" style="margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px">
     <div class="settings-row"><span>👤 מחובר/ת: <b id="accName"></b></span><button type="button" class="btn btn-outline btn-sm" onclick="authLogout()">יציאה</button></div>
+    <div class="settings-row hidden" id="pushRow"><span>🔔 התראות על הזמנות למשחק</span><button type="button" class="btn btn-outline btn-sm" id="pushBtn" onclick="pushToggle()">הפעל</button></div>
     <details id="accAdmin" class="hidden" ontoggle="if(this.open)accRefresh()"><summary style="cursor:pointer;font-size:.85rem" id="accSum">👥 מי מורשה לשחק (מנהל)</summary>
       <div style="font-size:.7rem;color:var(--text-dim);margin:4px 0">רק מאושרים נכנסים למשחק ולחדרי האונליין. אפשר לאשר מראש כל משתמש של CerviniaLive — גם לפני שנכנס למשחק.</div>
       <div style="font-size:.78rem;margin-top:4px;color:var(--gold)">ממתינים לאישור:</div>
@@ -1188,7 +1190,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v188';
+const APP_VERSION='v189';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -1267,6 +1269,7 @@ async function authCheck(again){
     if(again)floatText(document.body,'ברוכים הבאים! 🕎','plus');
     setTimeout(invPoll,1200);
     setTimeout(onlineJoin,1500);
+    setTimeout(pushAfterLogin,2500);
     if(AUTH.admin){try{const w=await sbRpc('dreidel_request_list');accBadge(w.length);if(w.length)floatText(document.body,`🔔 ${w.length} ממתינים לאישור — בהגדרות`,'plus')}catch(e){}}
     return true;
 }
@@ -1539,7 +1542,7 @@ function pickAll(){const all=PICK.players.every(p=>PICK.sel.has(p.id));PICK.play
 async function pickSend(){
     if(!PICK.sel.size){uiAlert('סמנו את מי להזמין.');return}
     try{const n=await sbRpc('dreidel_invite',{p_room:ROOM_CODE,p_type:ONLINE_TYPE==='family'?'family':'',p_users:[...PICK.sel]});
-        floatText(document.getElementById('pickInviteBtn')||document.body,`🔔 נשלחו ${n} הזמנות`,'plus');pickClose();
+        floatText(document.getElementById('pickInviteBtn')||document.body,`🔔 נשלחו ${n} הזמנות`,'plus');pickClose();if(n)pushInvites();
     }catch(e){uiAlert('לא הצלחתי לשלוח את ההזמנות.')}
 }
 async function pickMail(){
@@ -1584,6 +1587,47 @@ async function invJoin(){
 }
 function invLater(){if(INV.cur)INV.later.add(INV.cur.id);INV.cur=null;document.getElementById('invBanner').classList.add('hidden')}
 setInterval(invPoll,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(invPoll,300)});   // every 10 s, and at once when the tab comes back into view
+// ── 🔔 push notifications: an invitation shows up on the phone / computer even when the game is closed ──
+let VAPID_PUB=null;   // the server's public key (asked once)
+async function pushKey(){if(VAPID_PUB)return VAPID_PUB;const r=await pushCall({action:'key'});if(!r||!r.key)throw new Error('שרת ההתראות עוד לא הוגדר');return VAPID_PUB=r.key}
+const PUSH={ok:('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window)};
+function b64u(s){const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))}
+async function pushSub(make){const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(!sub&&make)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(await pushKey())});return sub}
+async function pushSave(sub){const j=sub.toJSON();await sbRpc('dreidel_push_save',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth})}
+async function pushEnable(fromOffer){
+    document.getElementById('pushOffer').classList.add('hidden');
+    if(!PUSH.ok){uiAlert(/iPhone|iPad/.test(navigator.userAgent)?'באייפון: קודם מוסיפים את המשחק למסך הבית (בספארי: שיתוף ← "הוסף למסך הבית"), פותחים משם, ואז מפעילים התראות.':'הדפדפן הזה לא תומך בהתראות.');return}
+    try{const perm=await Notification.requestPermission();
+        if(perm!=='granted'){if(perm==='denied')uiAlert('ההתראות חסומות בדפדפן. אפשר לפתוח אותן בהגדרות האתר (סמל המנעול ליד הכתובת ← התראות ← אפשר).');pushUI();return}
+        await pushSave(await pushSub(true));floatText(document.body,'🔔 ההתראות פועלות — הזמנות יגיעו גם כשהאתר סגור','plus');
+    }catch(e){uiAlert('לא הצלחתי להפעיל התראות: '+(e.message||e))}
+    pushUI();
+}
+async function pushToggle(){
+    if(PUSH.ok&&Notification.permission==='granted'){const sub=await pushSub(false).catch(()=>null);
+        if(sub){try{await sbRpc('dreidel_push_off',{p_endpoint:sub.endpoint})}catch(e){}try{await sub.unsubscribe()}catch(e){}floatText(document.body,'🔕 ההתראות כובו','plus');pushUI();return}}
+    pushEnable(false);
+}
+async function pushUI(){const r=document.getElementById('pushRow'),b=document.getElementById('pushBtn');if(!r)return;
+    r.classList.toggle('hidden',AUTH.bypass||!AUTH.allowed);
+    const on=PUSH.ok&&Notification.permission==='granted'&&!!(await pushSub(false).catch(()=>null));b.textContent=on?'כבה':'הפעל';b.classList.toggle('active',on)}
+function pushOfferLater(){document.getElementById('pushOffer').classList.add('hidden');lsSet('dreidel_push_later',String(Date.now()))}
+// after sign-in: refresh this device's subscription quietly, or (once a week at most) offer to turn notifications on
+async function pushAfterLogin(){
+    if(AUTH.bypass||!AUTH.allowed||!PUSH.ok)return pushUI();
+    try{if(Notification.permission==='granted'){const sub=await pushSub(true);if(sub)await pushSave(sub)}
+        else if(Notification.permission==='default'&&Date.now()-(+lsGet('dreidel_push_later')||0)>7*864e5&&document.getElementById('invBanner').classList.contains('hidden'))document.getElementById('pushOffer').classList.remove('hidden');
+    }catch(e){}
+    pushUI();
+}
+// after "send invitation": ask the server to ring the invited players' devices
+async function pushCall(b){const tok=await sbToken();const r=await fetch(SB_URL+'/functions/v1/dreidel-push',{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(b||{})});return r.ok?r.json():null}
+async function pushInvites(){try{await pushCall({})}catch(e){}}
+// a tap on the notification while the game is already open in a tab
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.type!=='invite-open')return;
+    try{const q=new URL(d.url).searchParams,r=(q.get('room')||'').toUpperCase();const iv=+q.get('inv');if(iv){INV.later.add(iv);sbRpc('dreidel_invite_dismiss',{p_id:iv}).catch(()=>{})}
+        document.getElementById('invBanner').classList.add('hidden');if(r.length>=4&&!(ROOM_CODE&&channel))joinRoomCode(r,q.get('t'))}catch(x){}});
 // a link with ?fam=CODE → that family is added to this device
 (function famFromLink(){const k=(new URLSearchParams(location.search).get('fam')||'').toUpperCase();
     if(FK_RE.test(k))setTimeout(()=>famFetch(k,true).then(f=>{if(f){famRemember(k);if(!lsGet('dreidel_my_fam'))lsSet('dreidel_my_fam',k);floatText(document.body,`👨‍👩‍👧 ${f.name} נוספה למכשיר`,'plus');famBtnsUI()}}),900)})();
@@ -1728,6 +1772,7 @@ function joinRoomCode(r,t){
         floatText(n||document.body,'👋 הוזמנתם! '+(t==='family'?'טענו את המשפחה':'כתבו שם')+' ולחצו "הצטרף"','plus')}catch(e){}
 }
 (function joinFromLink(){const q=new URLSearchParams(location.search),r=(q.get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const iv=+q.get('inv');if(iv){INV.later.add(iv);setTimeout(()=>{if(AUTH.allowed)sbRpc('dreidel_invite_dismiss',{p_id:iv}).catch(()=>{})},4000)}
     if(r.length<4)return;
     setTimeout(()=>joinRoomCode(r,q.get('t')),400)})();
 function showOnlineTab(t){document.getElementById('tabCreate').classList.toggle('active',t==='create');document.getElementById('tabJoin').classList.toggle('active',t==='join');toggle('createPanel',t==='create');toggle('joinPanel',t==='join')}

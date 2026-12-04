@@ -10,7 +10,7 @@
  * When changing this file, bump CACHE so old caches are cleaned up.
  */
 
-const CACHE = 'dreidel-v188';
+const CACHE = 'dreidel-v189';
 const FALLBACK = './index.html';
 // Each picture is listed once, as .webp. The .png / .jpg twins exist only for a browser that cannot
 // show webp; precaching both made every install download the pictures twice (about 1.2 MB extra).
@@ -136,4 +136,29 @@ self.addEventListener('fetch', function (e) {
     e.respondWith(staleWhileRevalidate(req));
   }
   // everything else (Supabase etc.) goes straight to the network
+});
+
+// 🔔 an invitation arrives even when the game is closed
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || '🕎 סביבון', {
+    body: d.body || '', icon: './icon-192.png', badge: './icon-192.png', dir: 'rtl', lang: 'he',
+    tag: d.tag || 'dreidel-invite', renotify: true, requireInteraction: true, vibrate: [200, 100, 200],
+    data: { url: d.url || './' }
+  }));
+});
+// tapping it opens the game (or the tab already open) straight on "join" with the room code filled in
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (c.url.indexOf(self.registration.scope) === 0 && 'focus' in c) {
+        return c.focus().then(function (w) { (w || c).postMessage({ type: 'invite-open', url: url }); return w; });
+      }
+    }
+    return self.clients.openWindow(url);
+  }));
 });
