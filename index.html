@@ -1186,7 +1186,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v184';
+const APP_VERSION='v185';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3472,6 +3472,24 @@ const DANCE_LOOK={};
 // is the picture on screen really this pose (and loaded)? — otherwise an overlay would be drawn for a pose that isn't showing yet
 function viewShown(f,view){const im=f.el;if(!im.complete||!im.naturalWidth)return false;const nm=(im.currentSrc||im.src).split('/').pop();
     return view==='front'?/^dancer_[a-z]+(_v\d)?\.webp/.test(nm):nm.includes('_'+view+'.')}
+// 😊 grandma's live smile: her mouth widens and narrows with the song; raised fists = big joy, open arms = a gentler smile
+const MOUTH={el:null,pi:null,mi:null,cur:'',sx:1,sy:1,tx:1,ty:1,nt:0,B:{"grandma":[101,69,40,25],"grandma_a":[108,65,43,27],"grandma_b":[121,64,41,23],"grandma_v1":[101,70,39,26],"grandma_v1_a":[108,67,42,26],"grandma_v1_b":[120,65,41,23],"grandma_v2":[101,69,39,26],"grandma_v2_a":[107,67,44,26],"grandma_v2_b":[120,65,42,23],"grandma_v3":[101,70,39,25],"grandma_v3_a":[108,67,42,26],"grandma_v3_b":[121,66,41,23]}};
+function mouthSync(f,view,n,ph,energy){
+    if(!MOUTH.el){MOUTH.el=document.createElement('div');MOUTH.el.className='dance-fig fig-over';MOUTH.el.style.overflow='visible';
+        const mk=()=>{const i=document.createElement('img');i.alt='';i.style.cssText='position:absolute;display:block;max-width:none;pointer-events:none';MOUTH.el.appendChild(i);return i};
+        MOUTH.pi=mk();MOUTH.mi=mk();for(const k in MOUTH.B)for(const pre of ['p_','m_'])(new Image).src='mouth/'+pre+k+'.webp';MOUTH.mi.style.transformOrigin='50% 30%';f.el.after(MOUTH.el)}
+    const mm=(f.el.currentSrc||f.el.src).match(/dancer_(grandma(?:_v\d)?(?:_a|_b)?)\.webp/),nm=mm&&mm[1],B=nm&&MOUTH.B[nm];
+    if(B&&MOUTH.cur!==nm){MOUTH.cur=nm;const [x,y,w,h]=B;for(const [im,pre] of [[MOUTH.pi,'p_'],[MOUTH.mi,'m_']]){im.src='mouth/'+pre+nm+'.webp';
+        Object.assign(im.style,{left:(x/2.81)+'%',top:(y/3.78)+'%',width:(w/2.81)+'%',height:(h/3.78)+'%'})}}
+    const ok=i=>i.complete&&i.naturalWidth>0,show=!!(B&&f.el.classList.contains('on')&&viewShown(f,view)&&ok(MOUTH.pi)&&ok(MOUTH.mi));   // never a face without a mouth
+    if(MOUTH.el.classList.contains('on')!==show)MOUTH.el.classList.toggle('on',show);MOUTH.el.style.opacity=show?getComputedStyle(f.el).opacity:0;if(!show)return;
+    MOUTH.el.style.width=f.el.offsetWidth+'px';MOUTH.el.style.height=f.el.offsetHeight+'px';MOUTH.el.style.transform=f.el.style.transform;MOUTH.el.style.zIndex=f.el.style.zIndex||'';
+    const now=performance.now()/1000,up=!/_b$/.test(nm);            // front & a: fists raised; b: arms opened wide
+    if(now>MOUTH.nt){MOUTH.nt=now+.7+Math.random()*1.5;const r=Math.random();
+        MOUTH.tx=up?1+.12*r:.86+.12*r;MOUTH.ty=up?1+.28*r:.55+.38*r}
+    const beat=Math.max(0,Math.cos(((n%2)+ph)*Math.PI*2))*energy;     // a small "laugh" on the beat when the song is lively
+    const k=.08;MOUTH.sx+=(MOUTH.tx-MOUTH.sx)*k;MOUTH.sy+=(MOUTH.ty-MOUTH.sy)*k;
+    MOUTH.mi.style.transform=`scale(${(MOUTH.sx+.03*beat).toFixed(3)},${Math.min(1.35,MOUTH.sy+.12*beat).toFixed(3)})`}
 // 📿 the sheitel grandma's thin gold chain with a little pendant, swinging with the dance   [left x,y, right x,y, bottom x,y] on her 281×378 picture
 const NECK={el:null,ch:null,hi:null,pd:null,A:{front:[120,103,155,104,137,127],a:[120,104,155,105,138,127],b:[125,101,156,101,141,125],side:[136,108,161,100,139,128]}};
 function neckSync(f,view,n,ph,energy,rot){
@@ -3635,7 +3653,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
             f.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
             if(k==='gpa'){tieSync(f,f.view,n,ph,Math.min(1,el/20));payotSync(f,f.view,n,ph,Math.min(1,el/20),rot)}
             if(k==='boy')tzitzitSync(f,f.view,n,ph,Math.min(1,el/20),rot);
-            if(k==='gma')neckSync(f,f.view,n,ph,Math.min(1,el/20),rot);
+            if(k==='gma'){neckSync(f,f.view,n,ph,Math.min(1,el/20),rot);mouthSync(f,f.view,n,ph,Math.min(1,el/20))}
         }
         // 🎩 the guest act: a tall thin one and a short round one stroll in, dance side by side, bump into each other, laugh — and stroll off
         {const D=DUOS;D.tall.el=D.tall.el||document.getElementById('duoTall');D.short.el=D.short.el||document.getElementById('duoShort');
