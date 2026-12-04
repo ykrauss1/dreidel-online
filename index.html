@@ -492,6 +492,9 @@ body:has(#gameScreen:not(.hidden)) .app-copy{display:none}   /* on the home scre
 .video-tile .vid-name{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.7));padding:12px 6px 4px;font-size:.65rem;color:#fff}
 .vid-controls{display:flex;gap:3px}
 #videoSection.vid-folded{display:none!important}
+/* 💃 while the dreidel dances: only the dreidel and the dancers — the pot, the players and the log step aside (they keep their place, so nothing jumps) */
+.game-layout.dance-clean .pot-box,.game-layout.dance-clean #playersArea,.game-layout.dance-clean #logPanel{visibility:hidden;opacity:0}
+.game-layout .pot-box,.game-layout #playersArea,.game-layout #logPanel{transition:opacity .4s}
 .vid-pill{position:fixed;bottom:30px;left:122px;z-index:9300;display:flex;align-items:center;gap:6px;background:rgba(20,26,60,.82);border:1px solid var(--gold);border-radius:999px;padding:5px 12px;color:#fff;font-family:'Heebo',sans-serif;font-size:.85rem;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4);backdrop-filter:blur(4px)}
 .vid-pill .live{width:8px;height:8px;border-radius:50%;background:#3ddc6a;box-shadow:0 0 6px #3ddc6a;animation:pillPulse 1.6s infinite}
 @keyframes pillPulse{50%{opacity:.35}}
@@ -1195,7 +1198,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v191';
+const APP_VERSION='v192';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -6191,7 +6194,7 @@ setInterval(vidPillUpdate,1500);
 //    a tap on the pill during the dance brings them back and they stay
 const VIDAUTO={dancing:false,folded:false};
 setInterval(()=>{const d=!!(DANCE.on||(PS.on&&PS.kind==='dance'));if(d===VIDAUTO.dancing)return;VIDAUTO.dancing=d;
-    const v=document.getElementById('videoSection');
+    const v=document.getElementById('videoSection');document.querySelector('.game-layout').classList.toggle('dance-clean',d);
     if(d){if(!v.classList.contains('vid-folded')){vidFold(true,true);VIDAUTO.folded=true}}
     else if(VIDAUTO.folded){VIDAUTO.folded=false;vidFold(false,true)}},300);
 try{if(sessionStorage.getItem('dreidel_vid_fold')){document.getElementById('videoSection').classList.add('vid-folded');document.querySelector('.game-layout').classList.add('vid-off')}}catch(e){}
