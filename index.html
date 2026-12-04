@@ -491,6 +491,10 @@ body:has(#gameScreen:not(.hidden)) .app-copy{display:none}   /* on the home scre
 .video-tile video{width:100%;height:100%;object-fit:cover;display:block}
 .video-tile .vid-name{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.7));padding:12px 6px 4px;font-size:.65rem;color:#fff}
 .vid-controls{display:flex;gap:3px}
+#videoSection.vid-folded{display:none!important}
+.vid-pill{position:fixed;bottom:30px;left:122px;z-index:9300;display:flex;align-items:center;gap:6px;background:rgba(20,26,60,.82);border:1px solid var(--gold);border-radius:999px;padding:5px 12px;color:#fff;font-family:'Heebo',sans-serif;font-size:.85rem;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4);backdrop-filter:blur(4px)}
+.vid-pill .live{width:8px;height:8px;border-radius:50%;background:#3ddc6a;box-shadow:0 0 6px #3ddc6a;animation:pillPulse 1.6s infinite}
+@keyframes pillPulse{50%{opacity:.35}}
 .vid-btn{background:var(--bg-input);border:1px solid var(--border);border-radius:var(--rs);padding:3px 6px;color:var(--text-dim);font-size:.65rem;font-family:'Heebo',sans-serif;cursor:pointer;transition:all .2s}
 .vid-btn:hover{border-color:var(--blue);color:var(--blue)}.vid-btn.active{background:var(--blue);color:#fff;border-color:var(--blue)}
 .vid-placeholder{flex:1 1 100%;text-align:center;padding:16px 8px;color:var(--text-dim);font-size:.8rem;display:flex;flex-direction:column;gap:8px;align-items:center}
@@ -771,6 +775,7 @@ body.rm-mg .mg{z-index:99500}
     <div class="pick-note">ההזמנה מופיעה אצלם בתוך המשחק — כשהמשחק פתוח אצלם, או ברגע שיפתחו אותו.</div>
   </div>
 </div>
+<button type="button" class="vid-pill hidden" id="vidPill" onclick="vidFold(false)" title="הצגת חלונות הוידאו"><span class="live"></span>📹 <span id="vidPillN"></span> · הצג</button>
 <div class="inv-banner hidden" id="pushOffer" role="dialog"><span>🔔 לקבל הזמנות למשחק גם כשהאתר סגור?</span><button type="button" class="btn btn-gold btn-sm" onclick="pushEnable(true)">כן, הפעל התראות</button><button type="button" class="btn btn-outline btn-sm" onclick="pushOfferLater()">לא עכשיו</button></div>
 <div class="inv-banner hidden" id="invBanner" role="alert"><span id="invText"></span><button type="button" class="btn btn-gold btn-sm" onclick="invJoin()">הצטרף</button><button type="button" class="btn btn-outline btn-sm" onclick="invLater()">לא עכשיו</button></div>
 <div class="auth-gate hidden" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
@@ -993,7 +998,7 @@ body.rm-mg .mg{z-index:99500}
         </div>
         <div class="game-sidebar">
             <div class="sidebar-panel" id="videoSection">
-                <h3>📹 וידאו <span class="vid-controls"><button class="vid-btn" id="camStartBtn" onclick="startCamera()">מצלמה</button><button class="vid-btn hidden" id="vidToggle" onclick="toggleVideo()">📷</button><button class="vid-btn hidden" id="micToggle" onclick="toggleMic()">🎤</button></span></h3>
+                <h3>📹 וידאו <span class="vid-controls"><button class="vid-btn" onclick="vidFold(true)" title="הסתרת חלונות הוידאו — למשל כדי לראות את הריקוד במסך מלא">🙈 הסתר</button><button class="vid-btn" id="camStartBtn" onclick="startCamera()">מצלמה</button><button class="vid-btn hidden" id="vidToggle" onclick="toggleVideo()">📷</button><button class="vid-btn hidden" id="micToggle" onclick="toggleMic()">🎤</button></span></h3>
                 <div class="video-grid" id="videoGrid"><div class="vid-placeholder" id="vidPlaceholder">
                     <button class="btn btn-blue cam-cta" onclick="startCamera()">📹 הפעילו מצלמה</button>
                     <div>כדי שכל המשפחות יראו אחת את השנייה</div></div></div>
@@ -1190,7 +1195,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v189';
+const APP_VERSION='v190';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -6175,6 +6180,13 @@ function attachRemote(pid,track){
     }
     const v=tile.querySelector('video');if(v.play)v.play().catch(()=>{});
 }
+// 🙈 fold the video windows away (the cameras and voices stay on) — a small pill in the corner brings them back
+function vidFold(on){const v=document.getElementById('videoSection');v.classList.toggle('vid-folded',on);try{sessionStorage.setItem('dreidel_vid_fold',on?'1':'')}catch(e){}vidPillUpdate()}
+function vidPillUpdate(){const v=document.getElementById('videoSection'),p=document.getElementById('vidPill');if(!v||!p)return;
+    const show=v.classList.contains('vid-folded')&&!v.classList.contains('hidden')&&!document.getElementById('gameScreen').classList.contains('hidden');
+    p.classList.toggle('hidden',!show);if(show){const n=document.querySelectorAll('#videoGrid .video-tile').length;document.getElementById('vidPillN').textContent=n?n+' חלונות':'וידאו'}}
+setInterval(vidPillUpdate,1500);
+try{if(sessionStorage.getItem('dreidel_vid_fold'))document.getElementById('videoSection').classList.add('vid-folded')}catch(e){}
 function updateVidPlaceholder(){
     // the big "turn on camera" button stays until I turn mine on
     document.getElementById('vidPlaceholder')?.classList.toggle('hidden',!!localStream);
