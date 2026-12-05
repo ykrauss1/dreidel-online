@@ -1198,7 +1198,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v192';
+const APP_VERSION='v193';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3530,17 +3530,20 @@ const VIEWS={};for(const [k,n] of [['boy','boy'],['girl','girl'],['gpa','grandpa
         for(const v of ['front','side','back',...(POSES[k]||[])]){const im=new Image();if(!look)im.src='dancer_'+n+(v==='front'?'':'_'+v)+'.webp';
             else im.dataset.src='dancer_'+n+look+(v==='front'?'':'_'+v)+'.webp';VIEWS[k][look][v]=im}}}   // (other looks load only when chosen)
 const LOOK_PEND={};      // a new outfit waiting for its moment: it is put on while that character has his back to us
-const COUPLE={gpa:'_v2',gma:'_v3'};   // the modern grandpa (kippah and tie) and his wife in a grey sheitel always come together
+const WIFE={'':'','_v1':'_v1','_v2':'_v3','_v3':'_v2'};   // each grandpa always dances with his own wife: the Hasid with his, the shtreimel with his,
+                                                          // the modern one (kippah and tie) with the brown sheitel, the one with glasses with the one with glasses
+const KIDS_GLASSES='_v2';                                 // glasses suit grown-ups; on the children only once in a while
 function lookNow(k){return LOOK_PEND[k]!==undefined?LOOK_PEND[k]:(DANCE_LOOK[k]||'')}
 function loadLook(k,look){Object.values(VIEWS[k][look]).forEach(im=>{if(!im.src&&im.dataset.src)im.src=im.dataset.src})}
-function pairLooks(set){        // set = DANCE_LOOK (at the start) or LOOK_PEND (later)
-    const g=k=>set===LOOK_PEND?lookNow(k):(set[k]||'');
-    if(g('gpa')===COUPLE.gpa&&g('gma')!==COUPLE.gma){set.gma=COUPLE.gma;loadLook('gma',COUPLE.gma)}
-    else if(g('gpa')!==COUPLE.gpa&&g('gma')===COUPLE.gma){const L=LOOKS.gma.filter(x=>x!==COUPLE.gma);set.gma=L[Math.floor(Math.random()*L.length)];loadLook('gma',set.gma)}}
-function pickLookFor(k){const L=k==='gma'?LOOKS.gma.filter(x=>x!==COUPLE.gma):LOOKS[k];let look;do{look=Math.random()<.4?'':L[1+Math.floor(Math.random()*(L.length-1))]}while(L.length>1&&look===(DANCE_LOOK[k]||''));
-    Object.values(VIEWS[k][look]).forEach(im=>{if(!im.src&&im.dataset.src)im.src=im.dataset.src});return look}
-function pickLooks(){for(const k of Object.keys(LOOKS)){const L=k==='gma'?LOOKS.gma.filter(x=>x!==COUPLE.gma):LOOKS[k];const look=Math.random()<.5?'':L[1+Math.floor(Math.random()*(L.length-1))];
-    DANCE_LOOK[k]=look;loadLook(k,look)}pairLooks(DANCE_LOOK)}
+function lookRand(k){const L=LOOKS[k];
+    if(k==='boy'||k==='girl'){const r=Math.random();return r<.1?KIDS_GLASSES:r<.55?'':L.filter(x=>x&&x!==KIDS_GLASSES)[Math.floor(Math.random()*(L.length-2))]}
+    return Math.random()<.4?'':L[1+Math.floor(Math.random()*(L.length-1))]}
+function pairLooks(set){        // the grandma always follows the grandpa (set = DANCE_LOOK at the start, LOOK_PEND later)
+    const gp=set===LOOK_PEND?lookNow('gpa'):(set.gpa||''),w=WIFE[gp]||'';
+    if((set===LOOK_PEND?lookNow('gma'):(set.gma||''))!==w){set.gma=w;loadLook('gma',w)}}
+function pickLookFor(k){if(k==='gma')k='gpa';   // a new outfit for grandma = a new couple
+    let look,t=0;do{look=lookRand(k)}while(++t<20&&look===(DANCE_LOOK[k]||''));loadLook(k,look);return look}
+function pickLooks(){for(const k of Object.keys(LOOKS)){if(k==='gma')continue;const look=lookRand(k);DANCE_LOOK[k]=look;loadLook(k,look)}pairLooks(DANCE_LOOK)}
 const DANCE_LOOK={};
 // is the picture on screen really this pose (and loaded)? — otherwise an overlay would be drawn for a pose that isn't showing yet
 function viewShown(f,view){const im=f.el;if(!im.complete||!im.naturalWidth)return false;const nm=(im.currentSrc||im.src).split('/').pop();
@@ -3668,8 +3671,8 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         else{const t=now/per;if(Math.floor(t)!==n)n=Math.floor(t);ph=t-Math.floor(t)}
         // the style follows the song's tempo: a slow song — calm steps every two beats, a gentle sway; a fast one — a step on every beat, high hops, more turns
         const bpm=60000/per,style=bpm<100?'slow':bpm>=125?'fast':'mid',amp=style==='slow'?.6:style==='fast'?1.45:1,stepN=style==='slow'?Math.floor(n/2):n;
-        if(loop.trk!==TUNE.track||(loop.per&&Math.abs(per-loop.per)/loop.per>.08)){if(loop.trk!==undefined){loop.chg=n+1;if(loop.trk!==TUNE.track)for(const k of Object.keys(LOOKS))LOOK_PEND[k]=pickLookFor(k);pairLooks(LOOK_PEND)}loop.trk=TUNE.track}
-        if(n%32===16&&ph<.05&&!loop.lk){loop.lk=1;const ks=Object.keys(LOOKS),k=ks[Math.floor(Math.random()*ks.length)];LOOK_PEND[k]=pickLookFor(k);pairLooks(LOOK_PEND)}else if(n%32!==16)loop.lk=0;   // now and then one of them changes clothes   // a new song (or its tempo just found) →
+        if(loop.trk!==TUNE.track||(loop.per&&Math.abs(per-loop.per)/loop.per>.08)){if(loop.trk!==undefined){loop.chg=n+1;if(loop.trk!==TUNE.track)for(const k of Object.keys(LOOKS))if(k!=='gma')LOOK_PEND[k]=pickLookFor(k);pairLooks(LOOK_PEND)}loop.trk=TUNE.track}
+        if(n%32===16&&ph<.05&&!loop.lk){loop.lk=1;const ks=Object.keys(LOOKS),k0=ks[Math.floor(Math.random()*ks.length)],k=k0==='gma'?'gpa':k0;LOOK_PEND[k]=pickLookFor(k);pairLooks(LOOK_PEND)}else if(n%32!==16)loop.lk=0;   // now and then one of them changes clothes   // a new song (or its tempo just found) →
         loop.per=per;
         const ci=n-(loop.chg??-99),allTurn=ci>=0&&ci<2?Math.min(3,Math.floor((ci+ph)/2*4)):-1;                                            // everybody turns around together
         if(n%8===0&&ph<.05&&!loop.sw){loop.sw=1;kidsSwap=!kidsSwap}else if(n%8!==0)loop.sw=0;      // the children change places every 8 beats
@@ -3720,7 +3723,12 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
                     const P=POSES[k],step=(k==='gpa'||k==='gma')?Math.floor(stepN/2):stepN,i=((step%4)+4)%4;
                     view=[ 'front',P[0],P[1],P[0]][i];if(i===3)sx=-1;else if(i!==0)sx=1;
                     if(i!==0)rot*=.5}
-                if(LOOK_PEND[k]!==undefined&&view==='back'){DANCE_LOOK[k]=LOOK_PEND[k];delete LOOK_PEND[k]}
+                f.vw=view;
+                if(k==='gpa'||k==='gma'){const o=k==='gpa'?'gma':'gpa',P=(LOOK_PEND.gpa!==undefined||LOOK_PEND.gma!==undefined);
+                    if(P){if(LOOK_PEND.t0===undefined)LOOK_PEND.t0=n;const of=F[o];
+                        if((view==='back'&&of&&of.vw==='back')||n-LOOK_PEND.t0>24||!(of&&of.el.classList.contains('on'))){   // never one in the new clothes and one in the old
+                            for(const c of ['gpa','gma'])if(LOOK_PEND[c]!==undefined){DANCE_LOOK[c]=LOOK_PEND[c];delete LOOK_PEND[c]}delete LOOK_PEND.t0}}}
+                else if(LOOK_PEND[k]!==undefined&&view==='back'){DANCE_LOOK[k]=LOOK_PEND[k];delete LOOK_PEND[k]}
                 const lk=DANCE_LOOK[k]||'';if(f.view!==view||f.look!==lk){f.view=view;f.look=lk;f.el.src=(VIEWS[k][lk]||VIEWS[k][''])[view].src}
             }
             f.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
