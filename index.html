@@ -1215,7 +1215,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v201';
+const APP_VERSION='v202';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3602,7 +3602,7 @@ function danceUI(){const b=document.getElementById('tuneDance');if(b)b.classList
 // 🕺 the dancer beside the dreidel: shows up whenever the dreidel dances (here, or the dance shared from another home), jumps on every beat
 // ── 🕺 the dancers: the Hasid from the start; the children join when the singing gets going; then the grandparents.
 //    Each moves with the beat in its own way — sways, steps, hops, turns — and the pairs change places every few bars.
-const GUY_POSES=['pose1','pose2','pose3','side','back'].map(n=>{const im=new Image();im.src='hasid_'+n+'.webp';return im});   // (loaded ahead — no flicker)
+const GUY_POSES=['pose1','pose2','pose3','side','back','kick_r','kick_l'].map(n=>{const im=new Image();im.src='hasid_'+n+'.webp';return im});   // (loaded ahead — no flicker)
 const POSES={boy:['a','c'],girl:['a','b'],gpa:['a','b'],gma:['a','b']};          // extra dance poses (front view), beside the original picture
 // LOOKS: now and then a dancer comes in another outfit (the usual look stays the most common) — '' is the usual one
 const LOOKS={gpa:['','_v1','_v2','_v3'],gma:['','_v1','_v2','_v3'],boy:['','_v1','_v2'],girl:['','_v1','_v2']};    // grandpa: shtreimel / kippah+tie / glasses · grandma: red-green outfit / glasses + blue kerchief / grey sheitel (only as the wife of the grandpa with the tie) · boy: hasidic cap + payos / glasses + red knitted kippah
@@ -3780,11 +3780,17 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
                 const b16=((n%16)+16)%16,tb=style==='fast'?b16%8:b16,tl=style==='fast'?6:14;let pose=[1,3,2,3][((stepN%4)+4)%4],turn=-1;
                 if(allTurn>=0)turn=allTurn;else if(tb>=tl)turn=Math.min(3,Math.floor(((tb-tl)+ph)*2));
                 if(turn>=0)pose=[4,5,4,3][turn];   // every 16 beats: a whole turn — front, side, back, other side, front
+                // 🕺 kazatske (the Cossack squat dance of the old weddings): every 32 beats, 8 beats down low — arms folded, one leg kicked out, then the other —
+                //    and a jump up with open arms to finish
+                const b32=((n%32)+32)%32,kaz=allTurn<0&&b32>=18&&b32<27;
+                if(kaz){turn=-1;pose=b32===26?3:(b32%2?7:6)}
                 if(f.pose!==pose){f.pose=pose;f.el.src=GUY_POSES[pose-1].src}
                 if(turn===2)sx=-1;                                          // (the other side = the side view, mirrored)
-                const knee=pose!==3&&pose!==5;
+                const knee=pose!==3&&pose!==5&&pose<6;
                 y=(knee?-H*.07*Math.sin(ph*Math.PI):-H*.015*Math.sin(ph*Math.PI))*amp;   // a little lift on the knee steps
                 rot=(pose===1?-3:pose===2?3:0)*Math.sin(ph*Math.PI)*amp+(style==='slow'?6*Math.sin(two*2*Math.PI):0);x+=H*.04*Math.sin(two*2*Math.PI);
+                if(pose>=6){y=-H*.035*Math.abs(Math.sin(ph*Math.PI))*amp;rot=0;x=f.x}   // (down low: a little bounce on every kick, no sway)
+                if(kaz&&b32===26)y=-H*.12*Math.sin(ph*Math.PI)*Math.max(1,amp);       // the jump up
             }else{
                 // a real turn now and then (front → side → back → other side → front), each at its own time;
                 // walking over to the new place — seen from the side, facing where they go
