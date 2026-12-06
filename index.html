@@ -394,6 +394,9 @@ body.dancing #danceStopFloat{display:block}
 .pause-corner .pc-q{font-size:1.08rem;font-weight:600}
 .pause-corner .pc-a{margin-top:8px;color:#9fe39a;opacity:0;transition:opacity .6s}
 .pause-corner .pc-a.on{opacity:1}
+.pause-corner .pc-opts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.pause-corner .pc-opts button{font:inherit;font-size:.92rem;padding:7px 8px;border-radius:10px;border:1px solid rgba(245,197,66,.4);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;text-align:center}
+.pause-corner .pc-opts button:hover:not(:disabled){background:rgba(245,197,66,.22)}.pause-corner .pc-opts button.ok{background:#2f8f45;border-color:#7fe08f}.pause-corner .pc-opts button.no{background:#8f2f3a;border-color:#e07f8a}.pause-corner .pc-opts button:disabled{cursor:default}
+.pause-corner .pc-res{margin-top:8px;font-weight:700;min-height:1.2em}
 .pause-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .pause-sky i{position:absolute;top:-10%;font-style:normal;font-size:2rem;opacity:.55;animation:pauseFall 9s linear infinite}
 .pause-sky i:nth-child(1){left:6%;animation-delay:0s}.pause-sky i:nth-child(2){left:16%;animation-delay:-4s;font-size:1.3rem}
@@ -1200,7 +1203,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v198';
+const APP_VERSION='v199';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -2624,7 +2627,9 @@ function pauseUI(){
     const ov=document.getElementById('pauseOv');if(!ov)return;
     const on=!!G.pausedAt&&!G.over;
     if(ov.classList.contains('hidden')===on){ov.classList.toggle('hidden',!on);clearInterval(PAUSE.timer);
-        if(on){pauseCorner();PAUSE.n=0;PAUSE.timer=setInterval(()=>{pauseClock();if(++PAUSE.n%18===0)pauseCorner();else if(PAUSE.n%18===9){const a=document.querySelector('#pauseCorner .pc-a');if(a)a.classList.add('on')}},1000)}}
+        if(on){pauseCorner();PAUSE.timer=setInterval(()=>{pauseClock();PAUSE.n++;
+            if(PAUSE.n===PAUSE.reveal)pauseReveal(null);       // nobody answered → the answer shows by itself
+            if(PAUSE.n>=PAUSE.next)pauseCorner()},1000)}}
     const b=document.getElementById('pauseBtn');if(b)b.classList.toggle('hidden',!!G.over);
     if(on)pauseClock();
 }
@@ -2633,8 +2638,19 @@ function pauseCorner(){                                          // a riddle (th
     const el=document.getElementById('pauseCorner');if(!el)return;PAUSE.qi++;
     const q=TRIVIA_Q.length&&PAUSE.qi%3?TRIVIA_Q[Math.floor(Math.random()*TRIVIA_Q.length)]:null;
     const md=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
-    el.innerHTML=q?`<div class="pc-h">🤔 חידה של הפסקה</div><div class="pc-q">${esc(q.q)}</div><div class="pc-a">✅ ${esc(q.ans?q.ans[0]:q.right)}</div>`
-                  :`<div class="pc-h">🕎 הידעת?</div><div class="pc-q">${md(PAUSE_FACTS[PAUSE.qi%PAUSE_FACTS.length])}</div>`;
+    PAUSE.n=0;PAUSE.q=q;PAUSE.done=false;
+    if(q){const opts=q.ans.map((t,i)=>({t,i}));for(let i=opts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
+        PAUSE.reveal=25;PAUSE.next=33;                       // time to think and answer; then a few seconds to see it
+        el.innerHTML=`<div class="pc-h">🤔 חידה של הפסקה — מי יודע?</div><div class="pc-q">${esc(q.q)}</div><div class="pc-opts">${opts.map(o=>`<button type="button" data-i="${o.i}" onclick="pauseAnswer(${o.i})">${esc(o.t)}</button>`).join('')}</div><div class="pc-res"></div>`}
+    else{PAUSE.reveal=-1;PAUSE.next=14;el.innerHTML=`<div class="pc-h">🕎 הידעת?</div><div class="pc-q">${md(PAUSE_FACTS[PAUSE.qi%PAUSE_FACTS.length])}</div>`}
+}
+function pauseAnswer(i){if(PAUSE.done||!PAUSE.q)return;pauseReveal(i)}
+function pauseReveal(i){                                         // i = the answer chosen (null = time is up)
+    if(PAUSE.done||!PAUSE.q)return;PAUSE.done=true;PAUSE.next=PAUSE.n+(i===null?7:6);
+    const el=document.getElementById('pauseCorner');if(!el)return;
+    el.querySelectorAll('.pc-opts button').forEach(b=>{b.disabled=true;const k=+b.dataset.i;if(k===0)b.classList.add('ok');else if(k===i)b.classList.add('no')});
+    const r=el.querySelector('.pc-res');if(r)r.textContent=i===null?'✅ התשובה מסומנת בירוק':i===0?'🎉 נכון! כל הכבוד':'😅 לא הפעם — התשובה בירוק';
+    if(i===0)try{playSfx(pick(SFX.tick),{vol:.4,rate:1.4})}catch(e){}
 }
 let NEXT_EXTRA=null;            // extras for the next spin: power, skill bonus, singing seconds
 const GOLDEN_CHANCE=1/18;
