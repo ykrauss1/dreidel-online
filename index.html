@@ -1198,7 +1198,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v193';
+const APP_VERSION='v194';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3364,16 +3364,55 @@ function pitchClarity(b,sr){
     MIC.f0=bestL?sr/bestL:0;
     return best;
 }
+// ── 🔊 our own music heard back through the microphone (a Bluetooth speaker is too late for the browser's echo cancelling) ──
+// We listen to what the app itself is playing, find how late and how loud it comes back into the microphone,
+// and take that part out — so only real singing (on top of the music) counts as singing.
+const ECHO={an:null,buf:null,out:null,elOn:false,hist:[],g:0,lag:0,r:0,fitT:0};
+function echoRef(){
+    if(typeof TUNE==='undefined'||!TUNE.playing)return 0;
+    const ctx=getMusicCtx();if(!ctx)return 0;
+    if(!ECHO.an){ECHO.an=ctx.createAnalyser();ECHO.an.fftSize=1024;ECHO.buf=new Float32Array(1024)}
+    if(TUNE.out&&ECHO.out!==TUNE.out){try{TUNE.out.connect(ECHO.an)}catch(e){}ECHO.out=TUNE.out}                 // Maoz Tzur played by the browser
+    if(SONGS.aud&&tuneIsFile()){                                                                                // a song from a file
+        if(!SHARE.elSrc){try{SHARE.elSrc=ctx.createMediaElementSource(SONGS.aud);SHARE.elSrc.connect(ctx.destination)}catch(e){}}
+        if(SHARE.elSrc&&!ECHO.elOn){try{SHARE.elSrc.connect(ECHO.an);ECHO.elOn=true}catch(e){}}}
+    ECHO.an.getFloatTimeDomainData(ECHO.buf);let s=0;for(let i=0;i<ECHO.buf.length;i++)s+=ECHO.buf[i]*ECHO.buf[i];return Math.sqrt(s/ECHO.buf.length);
+}
+function echoAt(t){const h=ECHO.hist;let lo=0,hi=h.length-1;if(hi<0)return null;if(t<=h[0].t)return h[0];
+    while(hi-lo>1){const m=(lo+hi)>>1;if(h[m].t<t)lo=m;else hi=m}return t-h[lo].t<h[hi].t-t?h[lo]:h[hi]}
+function echoFit(now){                         // every ~0.4 s: how late (0–700 ms) and how strong our music comes back
+    ECHO.fitT=now;const N=150,STEP=20,t0=now-N*STEP;if(!ECHO.hist.length||ECHO.hist[0].t>t0+500)return;
+    const m=[],lm=[];for(let i=0;i<N;i++){const e=echoAt(t0+i*STEP);m.push(e.m);lm.push(Math.log(e.m+1e-4))}
+    let best=-1,bL=0,bR=null;
+    for(let L=0;L<=35;L++){const r=[],lr=[];for(let i=0;i<N;i++){const e=echoAt(t0+i*STEP-L*STEP);r.push(e.r);lr.push(Math.log(e.r+1e-4))}
+        if(Math.max(...r)<.002)continue;
+        let ma=0,mb=0;for(let i=0;i<N;i++){ma+=lm[i];mb+=lr[i]}ma/=N;mb/=N;
+        let sab=0,saa=0,sbb=0;for(let i=0;i<N;i++){const a=lm[i]-ma,b=lr[i]-mb;sab+=a*b;saa+=a*a;sbb+=b*b}
+        const c=sab/Math.sqrt(saa*sbb+1e-12);if(c>best){best=c;bL=L;bR=r}}
+    ECHO.r=best;
+    const steady=best>.75&&Math.abs(bL*STEP-(ECHO.cand||0))<=60;ECHO.cand=bL*STEP;ECHO.hits=steady?(ECHO.hits||0)+1:best>.75?1:0;
+    if(ECHO.hits>=3&&bR){                      // (a steady lag, again and again — people singing along to the song don't look like this)                           // the music is in the microphone: its strength = the low end of mic/music (singing only adds on top)
+        const q=[];for(let i=0;i<N;i++)if(bR[i]>.003)q.push(m[i]/bR[i]);q.sort((a,b)=>a-b);
+        if(q.length>20){const g=q[Math.floor(q.length*.3)];ECHO.g=ECHO.g?ECHO.g*.6+g*.4:g;ECHO.lag=bL*STEP}}
+    else if(best<.6)ECHO.g*=.7;
+}
+function echoClean(now,rms,ref){              // the microphone's level without our own music
+    ECHO.hist.push({t:now,m:rms,r:ref});while(ECHO.hist.length&&now-ECHO.hist[0].t>4500)ECHO.hist.shift();
+    if(now-ECHO.fitT>400)echoFit(now);
+    if(ECHO.g<.05)return rms;
+    const e=echoAt(now-ECHO.lag),ech=ECHO.g*1.12*(e?e.r:0);
+    return Math.sqrt(Math.max(0,rms*rms-ech*ech));
+}
 function micLoop(){
     if(!MIC.on)return;
     const b=MIC.buf;MIC.an.getFloatTimeDomainData(b);
     let sum=0,peak=0,zc=0;
     for(let i=0;i<b.length;i++){const v=b[i];sum+=v*v;const a=v<0?-v:v;if(a>peak)peak=a;if(i&&(b[i-1]<0)!==(v<0))zc++}
-    const rms=Math.sqrt(sum/b.length),zcr=zc/b.length,now=performance.now();
+    const now=performance.now(),zcr=zc/b.length,raw=Math.sqrt(sum/b.length),rms=echoClean(now,raw,echoRef());   // (our own music taken out)
     // background level: follows quiet moments quickly, loud ones slowly
     // background-noise floor: falls quickly, rises slowly — and never learns from a pitched voice (or a long song would become 'noise')
     if(rms<MIC.noise)MIC.noise=MIC.noise*.9+rms*.1;else if(!(MIC.clarity>.55&&MIC.f0>80))MIC.noise=MIC.noise*.998+rms*.002;
-    document.getElementById('micLevel').style.setProperty('--lv',Math.min(100,rms*400).toFixed(0)+'%');
+    document.getElementById('micLevel').style.setProperty('--lv',Math.min(100,rms*400).toFixed(0)+'%');   // (shows only what we hear besides our own music)
     // ── clap: a sudden, noisy (high zero-crossing) burst well above the background that dies away fast ──
     const strict=now<SFX_BUSY_UNTIL?1.8:1;
     if(MIC.pending){
@@ -3383,7 +3422,7 @@ function micLoop(){
     // Talking is also "pitched", so what tells singing apart is HELD NOTES: the pitch stays put for ~¼ s.
     // In speech the pitch slides all the time. We want two held notes within 3.5 s, and mostly voiced sound.
     if(++MIC.frame%2===0)MIC.clarity=pitchClarity(b,MIC.ctx.sampleRate);
-    const voiced=rms>Math.max(.01,MIC.noise*2.2)&&zcr<.18&&MIC.clarity>.6&&MIC.f0>80&&MIC.f0<1100;
+    const voiced=rms>Math.max(ECHO.g>.05?.006:.01,MIC.noise*2.2)&&zcr<.18&&MIC.clarity>.6&&MIC.f0>80&&MIC.f0<1100;
     const dtm=MIC.lastT?Math.min(100,now-MIC.lastT):16;MIC.lastT=now;
     if(voiced){
         if(!MIC.voiceStart)MIC.voiceStart=now;MIC.lastVoiced=now;MIC.loud=MIC.loud*.9+rms*.1;
