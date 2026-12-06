@@ -489,6 +489,8 @@ body:has(#gameScreen:not(.hidden)) .app-copy{display:none}   /* on the home scre
 .video-grid.cols-1 .video-tile{flex-basis:100%}.video-grid.cols-3 .video-tile{flex-basis:calc(33.333% - 4px)}
 .video-tile{position:relative;border-radius:var(--rs);overflow:hidden;background:var(--bg-input);border:1px solid var(--border);aspect-ratio:4/3;transition:box-shadow .3s,border-color .3s}
 .video-tile video{width:100%;height:100%;object-fit:cover;display:block}
+.video-tile .vid-state{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#dde;font-size:.8rem;text-align:center;padding:8px;background:#0c1030}
+.video-tile .vid-state b{font-size:1.6rem}.video-tile.novid .vid-state{display:flex}
 .video-tile .vid-name{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.7));padding:12px 6px 4px;font-size:.65rem;color:#fff}
 .vid-controls{display:flex;gap:3px}
 #videoSection.vid-folded{display:none!important}
@@ -1198,7 +1200,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v194';
+const APP_VERSION='v195';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -6159,7 +6161,8 @@ function newPeer(pid,sid){
     peers[pid]=st;
     pc.onicecandidate=e=>{if(e.candidate)rtcSend('rtc_ice',{target:pid,sid,candidate:e.candidate.toJSON?e.candidate.toJSON():e.candidate})};
     pc.ontrack=e=>attachRemote(pid,e.track);
-    pc.onconnectionstatechange=()=>{
+    peerTile(pid);peerState(pid,'connecting');
+    pc.onconnectionstatechange=()=>{if(peers[pid]&&peers[pid].pc===pc)peerState(pid,pc.connectionState);
         // the offering side rebuilds a failed connection
         if(pc.connectionState==='failed'&&MY_ID<pid)setTimeout(()=>{if(peers[pid]&&peers[pid].pc===pc&&ONLINE.has(pid))makeOffer(pid)},2000);
     };
@@ -6212,21 +6215,30 @@ function peerLabel(pid){
     const fam=G.families?.find(f=>f.id===pid);if(fam)return 'משפ׳ '+fam.name;
     const pl=G.players.find(p=>p.id===pid);return pl?av(pl)+pl.name:'שחקן';
 }
-function attachRemote(pid,track){
+// every home that is in the game gets its window at once — with its picture, or a word on why there is none yet
+function peerTile(pid){
     let tile=document.getElementById('vid_'+pid);
     if(!tile){
-        tile=document.createElement('div');tile.className='video-tile hidden';tile.id='vid_'+pid;
-        tile.innerHTML='<video autoplay playsinline></video><div class="vid-name"></div>';
+        tile=document.createElement('div');tile.className='video-tile novid';tile.id='vid_'+pid;
+        tile.innerHTML='<video autoplay playsinline></video><div class="vid-state"></div><div class="vid-name"></div>';
         document.getElementById('videoGrid').appendChild(tile);
-        tile._stream=new MediaStream();tile.querySelector('video').srcObject=tile._stream;
+        tile._stream=new MediaStream();tile.querySelector('video').srcObject=tile._stream;updateVidPlaceholder();
     }
-    tile.querySelector('.vid-name').textContent=peerLabel(pid);
+    tile.querySelector('.vid-name').textContent=peerLabel(pid);return tile;
+}
+function peerState(pid,cs){const tile=document.getElementById('vid_'+pid);if(!tile)return;tile._cs=cs;
+    const v=tile._vtrack,live=cs==='connected'&&v&&v.readyState==='live'&&!v.muted;
+    tile.classList.toggle('novid',!live);
+    tile.querySelector('.vid-state').innerHTML=live?'':cs==='failed'||cs==='disconnected'?'<b>⚠️</b>אין חיבור וידאו<br><small>מנסה שוב…</small>':cs==='connected'?'<b>📷</b>המצלמה שם כבויה':'<b>⏳</b>מתחבר…';
+    updateVidPlaceholder()}
+function attachRemote(pid,track){
+    const tile=peerTile(pid);
     tile._stream.getTracks().filter(t=>t.kind===track.kind).forEach(t=>tile._stream.removeTrack(t));
     tile._stream.addTrack(track);
     if(track.kind==='video'){
         // tile shows only while the other side actually sends video
-        const upd=()=>{tile.classList.toggle('hidden',track.muted);updateVidPlaceholder()};
-        track.onmute=upd;track.onunmute=upd;upd();
+        tile._vtrack=track;const upd=()=>peerState(pid,(peers[pid]&&peers[pid].pc.connectionState)||tile._cs||'connected');
+        track.onmute=upd;track.onunmute=upd;track.onended=upd;upd();
     }
     const v=tile.querySelector('video');if(v.play)v.play().catch(()=>{});
 }
