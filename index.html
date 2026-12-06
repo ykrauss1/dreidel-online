@@ -497,6 +497,17 @@ body:has(#gameScreen:not(.hidden)) .app-copy{display:none}   /* on the home scre
 .video-tile .vid-name{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.7));padding:12px 6px 4px;font-size:.65rem;color:#fff}
 .vid-controls{display:flex;gap:3px}
 #videoSection.vid-folded{display:none!important}
+/* 👀 what the home whose turn it is sees right now (its mini-game, its power meter) — a small window in the other homes */
+#liveView{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:900;background:rgba(14,18,44,.94);border:1px solid var(--gold);border-radius:14px;padding:6px 8px 8px;box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none;transition:opacity .3s}
+#liveView.hidden{display:none}
+#liveView .lv-h{font-size:.8rem;color:#f5c542;margin-bottom:4px;text-align:center}
+#liveView .lv-wrap{width:450px;height:310px;overflow:hidden;position:relative}
+#liveView .lv-body{position:absolute;top:0;right:0;width:900px;height:620px;transform:scale(.5);transform-origin:top right}
+#liveView .lv-body .mg-box{width:900px!important;height:620px!important}
+#liveView.small .lv-wrap{width:auto;height:auto}#liveView.small .lv-body{position:static;width:auto;height:auto;transform:none}
+#liveView .lv-body .power-meter{margin:0}
+@media(max-width:600px){#liveView .lv-wrap{width:300px;height:207px}#liveView .lv-body{transform:scale(.333)}}
+
 /* 💃 while the dreidel dances: only the dreidel and the dancers — the pot, the players and the log step aside (they keep their place, so nothing jumps) */
 .game-layout.dance-clean .pot-box,.game-layout.dance-clean #playersArea,.game-layout.dance-clean #logPanel{visibility:hidden;opacity:0}
 .game-layout .pot-box,.game-layout #playersArea,.game-layout #logPanel{transition:opacity .4s}
@@ -783,6 +794,7 @@ body.rm-mg .mg{z-index:99500}
     <div class="pick-note">ההזמנה מופיעה אצלם בתוך המשחק — כשהמשחק פתוח אצלם, או ברגע שיפתחו אותו.</div>
   </div>
 </div>
+<div id="liveView" class="hidden" aria-hidden="true"><div class="lv-h" id="lvHead"></div><div class="lv-wrap"><div class="lv-body" id="lvBody"></div></div></div>
 <button type="button" class="vid-pill hidden" id="vidPill" onclick="vidFold(false)" title="הצגת חלונות הוידאו"><span class="live"></span>📹 <span id="vidPillN"></span> · הצג</button>
 <div class="inv-banner hidden" id="pushOffer" role="dialog"><span>🔔 לקבל הזמנות למשחק גם כשהאתר סגור?</span><button type="button" class="btn btn-gold btn-sm" onclick="pushEnable(true)">כן, הפעל התראות</button><button type="button" class="btn btn-outline btn-sm" onclick="pushOfferLater()">לא עכשיו</button></div>
 <div class="inv-banner hidden" id="invBanner" role="alert"><span id="invText"></span><button type="button" class="btn btn-gold btn-sm" onclick="invJoin()">הצטרף</button><button type="button" class="btn btn-outline btn-sm" onclick="invLater()">לא עכשיו</button></div>
@@ -1203,7 +1215,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v200';
+const APP_VERSION='v201';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -1975,6 +1987,7 @@ async function joinChannel(onReady){
     channel.on('broadcast',{event:'party'},({payload})=>psRemote(payload));
     channel.on('broadcast',{event:'pause'},({payload})=>{if(payload.from!==MY_ID)setPause(!!payload.on,true,payload)});
     channel.on('broadcast',{event:'finish_now'},({payload})=>{if(payload.from!==MY_ID)finishNow(true)});
+    channel.on('broadcast',{event:'live_view'},({payload})=>{if(payload&&payload.from!==MY_ID)liveShow(payload)});
     channel.on('broadcast',{event:'party_clap'},({payload})=>{if(payload.from===MY_ID||!PS.on||!PS.owner)return;
         if(CP.on)clapPartyClap(true);else partyBeat();if(DANCE.on){DANCE.el=Math.min(30,DANCE.el+.5);DANCE.clapT=performance.now()}   // (another home clapping with our dance counts too)
         if(FX_ON){const art=document.getElementById('dreidelSvg');const [x,y]=centerOf(art);const f=document.createElement('div');f.className='fx-react';f.textContent='👏';document.body.appendChild(f);
@@ -6288,6 +6301,45 @@ function attachRemote(pid,track){
         track.onmute=upd;track.onunmute=upd;track.onended=upd;upd();
     }
     const v=tile.querySelector('video');if(v.play)v.play().catch(()=>{});
+}
+
+// ── 👀 live view: the home whose turn it is shares what is on its screen during the turn (a mini-game, the power meter),
+//    so the other homes see them play — not only the result. A light copy of the page part, a few times a second; nothing runs from it.
+const LIVE={last:'',lastT:0,img:'',imgT:0,hideT:0};
+setInterval(()=>{
+    if(MODE!=='online'||!channel||!G.started||G.over)return;
+    const cp=G.players[G.currentTurn],mine=cp&&(cp.id===MY_ID||(MY_FAMILY&&cp.family===MY_FAMILY));if(!mine)return;
+    const mg=document.getElementById('mg'),mgOn=!!(mg&&mg.classList.contains('show')),pm=document.getElementById('powerMeter'),pmOn=!!(pm&&!pm.classList.contains('hidden'));
+    let html='',small=false;const now=performance.now();
+    if(mgOn){const box=mg.querySelector('.mg-box');if(box){const c=box.cloneNode(true),cv=document.getElementById('mgCv');
+        if(cv){if(now-LIVE.imgT>700){LIVE.imgT=now;try{const t=document.createElement('canvas'),k=Math.min(1,360/Math.max(1,cv.width));t.width=Math.round(cv.width*k);t.height=Math.round(cv.height*k);
+                const g=t.getContext('2d');g.fillStyle='#10163a';g.fillRect(0,0,t.width,t.height);g.drawImage(cv,0,0,t.width,t.height);LIVE.img=t.toDataURL('image/jpeg',.6)}catch(e){LIVE.img=''}}
+            const cc=c.querySelector('canvas');if(cc){const im=document.createElement('img');im.src=LIVE.img;im.style.cssText='width:100%;height:100%;object-fit:contain';cc.replaceWith(im)}}
+        html=c.outerHTML}}
+    else if(pmOn){html=pm.outerHTML;small=true}
+    if(!html){if(LIVE.last){LIVE.last='';try{channel.send({type:'broadcast',event:'live_view',payload:{from:MY_ID,off:true}})}catch(e){}}return}
+    if(html===LIVE.last&&now-LIVE.lastT<1500)return;if(html.length>180000)return;
+    LIVE.last=html;LIVE.lastT=now;
+    try{channel.send({type:'broadcast',event:'live_view',payload:{from:MY_ID,name:cp.name,html,small}})}catch(e){}
+},250);
+function liveClean(html){                                         // only plain look-alike markup: no scripts, no handlers, no ids, no links out
+    const d=new DOMParser().parseFromString('<div>'+html+'</div>','text/html'),root=d.body.firstChild;
+    root.querySelectorAll('script,iframe,object,embed,link,meta,style,form,input,textarea,select,video,audio,svg foreignObject').forEach(e=>e.remove());
+    root.querySelectorAll('*').forEach(e=>{for(const a of [...e.attributes]){const n=a.name.toLowerCase(),v=a.value;
+        if(n.startsWith('on')||n==='id'||n==='href'||n==='xlink:href'||n==='action'||n==='formaction'||n==='srcset')e.removeAttribute(a.name);
+        else if(n==='src'&&!/^data:image\/(jpeg|png|webp);base64,[a-z0-9+\/=]+$/i.test(v)&&!/^(\.\/)?[\w\-]+(\/[\w\-]+)*\.(webp|png|jpe?g|svg|gif)$/i.test(v))e.removeAttribute(a.name);   // (our own pictures by file name, or a drawn picture)
+        else if(n==='style'&&/url\s*\(|expression|javascript:/i.test(v))e.removeAttribute(a.name)}
+        if(e.tagName==='BUTTON')e.setAttribute('tabindex','-1')});
+    return root;
+}
+function liveShow(p){
+    const v=document.getElementById('liveView');if(!v)return;clearTimeout(LIVE.hideT);
+    if(p.off||!G.started){v.classList.add('hidden');return}
+    const pl=G.players.find(x=>x.id===p.from||x.family===p.from);
+    document.getElementById('lvHead').textContent='👀 עכשיו אצל '+String(p.name||(pl&&pl.name)||'השחקן').slice(0,30);
+    const b=document.getElementById('lvBody');b.replaceChildren(...liveClean(String(p.html||'')).childNodes);
+    v.classList.toggle('small',!!p.small);v.classList.remove('hidden');
+    LIVE.hideT=setTimeout(()=>v.classList.add('hidden'),3000);    // (their turn ended, or the connection paused)
 }
 // 🙈 fold the video windows away (the cameras and voices stay on) — a small pill in the corner brings them back
 function vidFold(on,auto){if(!auto)VIDAUTO.folded=false;const v=document.getElementById('videoSection');v.classList.toggle('vid-folded',on);document.querySelector('.game-layout').classList.toggle('vid-off',on);   // folded = the screen is laid out as if there were no video at all
