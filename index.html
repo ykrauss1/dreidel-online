@@ -1200,7 +1200,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v196';
+const APP_VERSION='v197';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -1973,7 +1973,7 @@ async function joinChannel(onReady){
     channel.on('broadcast',{event:'pause'},({payload})=>{if(payload.from!==MY_ID)setPause(!!payload.on,true,payload)});
     channel.on('broadcast',{event:'finish_now'},({payload})=>{if(payload.from!==MY_ID)finishNow(true)});
     channel.on('broadcast',{event:'party_clap'},({payload})=>{if(payload.from===MY_ID||!PS.on||!PS.owner)return;
-        if(CP.on)clapPartyClap(true);else partyBeat();
+        if(CP.on)clapPartyClap(true);else partyBeat();if(DANCE.on){DANCE.el=Math.min(30,DANCE.el+.5);DANCE.clapT=performance.now()}   // (another home clapping with our dance counts too)
         if(FX_ON){const art=document.getElementById('dreidelSvg');const [x,y]=centerOf(art);const f=document.createElement('div');f.className='fx-react';f.textContent='👏';document.body.appendChild(f);
             const dx=(Math.random()-.5)*200;f.animate([{transform:`translate(${x+dx}px,${y+60}px) translate(-50%,-50%) scale(.6)`,opacity:1},{transform:`translate(${x+dx}px,${y-80}px) translate(-50%,-50%) scale(1.2)`,opacity:0}],{duration:900,easing:'ease-out'}).onfinish=()=>f.remove()}});
     channel.on('broadcast',{event:'react'},({payload})=>{if(payload.from!==MY_ID)showReaction(payload.e,payload.from)});
@@ -3458,6 +3458,7 @@ function onClap(){
         if(MODE==='online'&&channel)try{channel.send({type:'broadcast',event:'party_clap',payload:{from:MY_ID}})}catch(e){}
         PARTY.beatT=performance.now();return}
     if(CP.on){clapPartyClap(false);return}
+    if(DANCE.on){DANCE.el=Math.min(30,DANCE.el+.7);DANCE.clapT=performance.now();PARTY.beatT=performance.now();PARTY.hue+=40;PS.beats++;return}   // clapping along with the dance → wilder, the family comes in sooner
     if(PS.on&&PS.owner&&PS.kind==='sing'){partyBeat();return}               // clapping along with the singing
     if(spinMode()==='clap'&&canSpinNow())clapPartyClap(false);
 }
@@ -3710,11 +3711,13 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         const dO=DANCERS_OFF,kidsOn=!dO.includes('kids'),oldOn=!dO.includes('old'),guyOn=!dO.includes('guy');
         const kidsEl=guyOn?10:(oldOn?10:0),oldEl=guyOn||kidsOn?13.5:0;                        // (with fewer dancers chosen, the ones left come in sooner)
         if(on&&!DANCE_SINCE){DANCE_SINCE=now;pickLooks()}else if(!on)DANCE_SINCE=0;      // (each dance — maybe a new outfit)
-        const kidsGo=el>=kidsEl,oldGo=el>=oldEl;                                                   // they join only when the family really sings and claps
+        const castEl=on&&DANCE_SINCE?Math.max(el,6+(now-DANCE_SINCE)/1000*.45):el;                  // the family joins in over time anyway (kids ~9 s, grandparents ~17 s) — singing and clapping bring them sooner
+        const kidsGo=castEl>=kidsEl,oldGo=castEl>=oldEl;                                                   // they join only when the family really sings and claps
         const show={guy:on&&guyOn,boy:on&&kidsOn&&kidsGo&&!mobile,girl:on&&kidsOn&&kidsGo&&!mobile,gpa:on&&oldOn&&oldGo&&!mobile,gma:on&&oldOn&&oldGo};   // (a phone: room for two)
         let any=false;
         for(const [k,f] of Object.entries(F)){f.el=f.el||document.getElementById(f.id);if(!f.el)continue;
             if(f.el.classList.contains('on')!==show[k])f.el.classList.toggle('on',show[k]);any=any||show[k]}
+        if(!any)document.querySelectorAll('.fig-over').forEach(e=>{if(e.classList.contains('on'))e.classList.remove('on');e.style.opacity=0});   // (tzitzit, tie, payot, necklace, smile leave with their dancer)
         if(!any&&!(on&&!DANCERS_OFF.includes('duo'))){document.querySelectorAll('.duo-fig.on').forEach(e=>e.classList.remove('on'));DUOS.start=null;return}   // (the guest pair leaves with everyone)
         // the beat: from the song (or a steady one)
         const mb=musicBeat(),per=mb?mb.period:545;let ph;
@@ -3918,7 +3921,7 @@ function coachSay(text,sub){
             if(now-DANCE.quiet>4000&&now-(DANCE.zzT||0)>9000){DANCE.zzT=now;const art=document.getElementById('d3Art')||document.querySelector('.dreidel-wrap');
                 coachSay('💤 הוא נרדם…','הפעילו מיקרופון 🎤 ושירו — כדי להעיר אותו!')}}else DANCE.quiet=0;
         DANCE.el+=dt*(singing?1.6:.5);
-        if(!singing&&DANCE.el>9)DANCE.el=Math.max(9,DANCE.el-dt*.8);           // without singing it calms down to just dancing
+        if(!singing&&now-(DANCE.clapT||0)>2000&&DANCE.el>9)DANCE.el=Math.max(9,DANCE.el-dt*.8);           // without singing it calms down to just dancing
         const loud=DANCE.demo?(singing?.035:.01):MIC.loud;
         const sp=.45+(singing?.7+Math.min(4,loud*60):0);
         psStep(t,dt,sp,DANCE.el,singing?loud:.015);
