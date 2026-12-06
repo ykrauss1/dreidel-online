@@ -1203,7 +1203,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v199';
+const APP_VERSION='v200';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4574,6 +4574,14 @@ function showSpinAnimation(fl, opts, cb){
     }
 }
 
+// 🧍 after a spin the dreidel lies on its side showing the letter — a few seconds later it stands up again in every home
+//    (before, it stood up only in the home whose turn came next)
+setInterval(()=>{if(typeof D3==='undefined'||!D3.fallen||spinning||!D3.fallenAt)return;
+    if(performance.now()-D3.fallenAt<3500)return;
+    if(document.getElementById('winModal').classList.contains('show'))return;
+    if(typeof MG!=='undefined'&&MG.open)return;
+    const s=document.getElementById('dreidelSvg');if(!s)return;
+    s.style.transition='transform .6s cubic-bezier(.3,1.4,.5,1)';resetDreidel();setTimeout(()=>{if(!spinning)s.style.transition=''},700)},500);
 function resetDreidel(){
     const s=document.getElementById('dreidelSvg');
     s.classList.remove('fall-right','fall-left','settled','golden');
