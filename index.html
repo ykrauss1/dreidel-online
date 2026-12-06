@@ -1215,7 +1215,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v203';
+const APP_VERSION='v204';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3787,14 +3787,16 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
                 const b32=((n%32)+32)%32,kaz=allTurn<0&&b32>=16&&b32<29;
                 if(kaz){turn=-1;
                     if(b32===28)pose=3;                                                       // the jump up
+                    else if(b32===27){const q=Math.min(3,Math.floor(ph*4));pose=[4,5,4,1][q];if(q===2)sx=-1}   // a quick spin in place (as in the weddings)
                     else if(b32<20)pose=b32%2?7:6;                                            // arms folded
-                    else{const tw=[0,1,2,3,3,2,1,0][Math.min(7,Math.floor(ph*8))];pose=(b32%2?12:8)+tw}}
+                    else{const dbl=style!=='slow',hb=dbl?(b32*2+(ph>=.5?1:0)):b32,php=dbl?(ph*2)%1:ph;   // quick feet: a kick on every half beat (not in a slow song)
+                        const tw=[0,1,2,3,3,2,1,0][Math.min(7,Math.floor(php*8))];pose=(hb%2?12:8)+tw;f.kph=php}}
                 if(f.pose!==pose){f.pose=pose;f.el.src=GUY_POSES[pose-1].src}
                 if(turn===2)sx=-1;                                          // (the other side = the side view, mirrored)
                 const knee=pose!==3&&pose!==5&&pose<6;
                 y=(knee?-H*.07*Math.sin(ph*Math.PI):-H*.015*Math.sin(ph*Math.PI))*amp;   // a little lift on the knee steps
                 rot=(pose===1?-3:pose===2?3:0)*Math.sin(ph*Math.PI)*amp+(style==='slow'?6*Math.sin(two*2*Math.PI):0);x+=H*.04*Math.sin(two*2*Math.PI);
-                if(pose>=6){y=-H*.035*Math.abs(Math.sin(ph*Math.PI))*amp;rot=0;x=f.x}   // (down low: a little bounce on every kick, no sway)
+                if(pose>=6){const pp=pose>=8?(f.kph??ph):ph;y=-H*.035*Math.abs(Math.sin(pp*Math.PI))*amp;rot=pose>=8?(pose>=12?-3:3)*Math.sin(pp*Math.PI):0;x=f.x}   // (down low: a little bounce on every kick; with the hand up — a lean to the kicking side)
                 if(kaz&&b32===28)y=-H*.12*Math.sin(ph*Math.PI)*Math.max(1,amp);       // the jump up
             }else{
                 // a real turn now and then (front → side → back → other side → front), each at its own time;
