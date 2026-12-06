@@ -1200,7 +1200,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v197';
+const APP_VERSION='v198';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -6181,13 +6181,23 @@ function newPeer(pid,sid){
     };
     return st;
 }
+// 🐢→🐇 with more than one other home every computer sends (and decodes) several videos at once — so each picture gets lighter:
+//    2 homes: full · 3 homes: half size, 15 frames/s · 4+: half size, 12 frames/s, less data
+function tuneSenders(){
+    const n=Object.values(peers).filter(st=>st.pc&&!['failed','closed'].includes(st.pc.connectionState)).length;
+    const enc=n<=1?{maxBitrate:900000,maxFramerate:24,scaleResolutionDownBy:1}:n===2?{maxBitrate:350000,maxFramerate:15,scaleResolutionDownBy:2}:{maxBitrate:220000,maxFramerate:12,scaleResolutionDownBy:2};
+    if(tuneSenders.last===JSON.stringify(enc)+n&&!tuneSenders.force)return;tuneSenders.last=JSON.stringify(enc)+n;tuneSenders.force=false;
+    Object.values(peers).forEach(st=>{try{st.pc.getSenders().forEach(sd=>{if(!sd.track||sd.track.kind!=='video')return;
+        const pr=sd.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];Object.assign(pr.encodings[0],enc);sd.setParameters(pr).catch(()=>{})})}catch(e){}});
+}
+setInterval(tuneSenders,3000);
 function applyLocalTracks(pc){
     pc.getTransceivers().forEach(tr=>{
         if(tr.stopped||tr.currentDirection==='stopped')return;
         const kind=tr.receiver.track.kind;
         const t=kind==='audio'?outgoingAudio():(MOVIE.on&&MOVIE.vtrack?MOVIE.vtrack:(localStream?localStream.getTracks().find(x=>x.kind===kind):null));
         tr.direction='sendrecv';
-        tr.sender.replaceTrack(t||null).catch(()=>{});
+        tr.sender.replaceTrack(t||null).then(()=>{tuneSenders.force=true;setTimeout(tuneSenders,500)}).catch(()=>{});
     });
 }
 async function makeOffer(pid){
