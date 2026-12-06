@@ -1200,7 +1200,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v195';
+const APP_VERSION='v196';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -1880,7 +1880,9 @@ async function joinChannel(onReady){
     channel.on('broadcast',{event:'player_join'},({payload:p})=>{
         if(!IS_HOST)return renderLobby();
         // Host processes join
-        if(G.started){
+        // the game is on, but nobody has spun yet → the newcomer still joins (and everyone starts over together, nothing is lost)
+        const late=G.started&&!G.over&&!(G.spinsDone||0)&&!(G.turnNo||0)&&(G.round||1)===1;
+        if(G.started&&!late){
             channel.send({type:'broadcast',event:'join_rejected',payload:{target:p.id}});
             return;
         }
@@ -1896,6 +1898,14 @@ async function joinChannel(onReady){
         }else{
             if(G.players.find(pl=>pl.id===p.id))return;
             G.players.push({id:p.id,name:cleanName(p.name,'שחקן'),family:null,amount:0,alive:true,change:'',avatar:safeAvatar(p.avatar),level:safeLevel(p.level)});
+        }
+        if(late){
+            resetRound(true);LAST_STATE=clone(G);
+            broadcastState();                                                              // → the newcomer opens the game
+            channel.send({type:'broadcast',event:'state_update',payload:{state:LAST_STATE,from:MY_ID}});   // → the homes already playing
+            renderGame();updateOnlineUI();setTimeout(syncPeers,600);
+            addLog(`👋 הצטרפות למשחק: ${p.type==='family'?'משפחת '+cleanName(p.name,'משפחה'):cleanName(p.name,'שחקן')}`);
+            return;
         }
         broadcastState();
         renderLobby();
@@ -2315,7 +2325,7 @@ function showNight(){
     if(n)b.innerHTML=`🕎 נר ${['','ראשון','שני','שלישי','רביעי','חמישי','שישי','שביעי','שמיני'][n]} <span class="mini-candles">${'<i></i>'.repeat(n)}</span>`+(ssGet('dreidel_testnight')?' <small class="test-tag">ניסיון</small>':'');
 }
 // Fresh amounts/pot for a new round with the same players (first game and rematches)
-function resetRound(){
+function resetRound(quiet){
     G.startedAt=Date.now();
     G.stats={};G.streaks={};G.bank=0;G.turnNo=0;
     if(G.scoringMode==='family'){
@@ -2349,7 +2359,7 @@ function resetRound(){
     // 🕎 Hanukkah night bonus: tonight's candle count, to every player
     const night=hanukkahNight();
     if(night){G.players.forEach(p=>{adjust(p,night,false)});G.bank=(G.bank||0)+night*G.players.length;
-        setTimeout(()=>addLog(`🕎 הלילה נר ${night} של חנוכה — כל שחקן מקבל ${night} מטבעות בונוס!`),50)}
+        if(!quiet)setTimeout(()=>addLog(`🕎 הלילה נר ${night} של חנוכה — כל שחקן מקבל ${night} מטבעות בונוס!`),50)}
 }
 
 // Who may start a rematch: local — anyone; online — the host, or (if the host left) the leader
@@ -4409,7 +4419,7 @@ function playNextRemoteSpin(){
     if(p.kind==='state'){
         G=p.state;
         if(p.restart){document.getElementById('winModal').classList.remove('show');resetDreidel();document.getElementById('resultLine').textContent='';addLogLocal(`🔁 משחק ${G.round||2} מתחיל!`)}
-        renderGame();updateOnlineUI();playNextRemoteSpin();return;
+        renderGame();updateOnlineUI();if(MODE==='online')setTimeout(syncPeers,400);playNextRemoteSpin();return;   // (someone new → a video connection to them)
     }
     danceYield();                                                    // (a spin from another home: the dance makes room)
     spinning=true;if(window._idleTurn)window._idleTurn(false);resetDreidel();
