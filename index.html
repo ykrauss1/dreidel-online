@@ -1215,7 +1215,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v209';
+const APP_VERSION='v210';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3793,7 +3793,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
                     else if(b32===27){const q=Math.min(3,Math.floor(ph*4));pose=[4,5,4,1][q];if(q===2)sx=-1}   // a quick spin in place (as in the weddings)
                     else if(b32<20)pose=b32%2?7:6;                                            // arms folded
                     else{const side=Math.floor((b32-20)/2)%2,p2=(((b32-20)%2)+ph)/2;     // hands (and legs) change every 2 beats — calmly
-                        const tw=[0,0,1,2,3,3,2,1][Math.min(7,Math.floor(p2*8))];          // palm toward us → turning → the back of the hand → turning back
+                        const tw=[0,0,1,3,3,3,1,0][Math.min(7,Math.floor(p2*8))];          // the palm toward us → it turns → the back of the hand → it turns back
                         pose=(side?12:8)+tw;f.kph=ph}}
                 if(f.pose!==pose){f.pose=pose;f.el.src=GUY_POSES[pose-1].src}
                 if(turn===2)sx=-1;                                          // (the other side = the side view, mirrored)
