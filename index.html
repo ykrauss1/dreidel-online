@@ -1215,7 +1215,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v212';
+const APP_VERSION='v213';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -2323,7 +2323,8 @@ function hanukkahNight(d){
     d=d||new Date();
     // the Jewish day follows the night: the candles of a night are lit at nightfall on the civil day before,
     // so a civil date's evening is already that night; and after midnight (until dawn) it is still the same night as the evening before
-    if(d.getHours()<5)d=new Date(d.getTime()-864e5);
+    // until nightfall it is still last night's candle (in the morning of 8 December after the 4th candle — still the 4th); from nightfall, the new one
+    if(d.getHours()*60+d.getMinutes()<16*60+30)d=new Date(d.getTime()-864e5);
     if(HEB_NIGHTS)return HEB_NIGHTS[ymd(d)]||0;
     try{
         const f=new Intl.DateTimeFormat('en-u-ca-hebrew',{month:'long',day:'numeric'});
@@ -2335,6 +2336,7 @@ function hanukkahNight(d){
     }catch(e){}
     return 0;
 }
+setInterval(()=>{try{showNight()}catch(e){}},60000);   // (at nightfall the new candle appears by itself)
 function showNight(){
     const n=hanukkahNight(),b=document.getElementById('nightBox');
     b.classList.toggle('hidden',!n);
@@ -3992,7 +3994,7 @@ function psBegin(kind,owner,face){
 function psStep(t,dt,sp,el,loud){
     PS.phase+=sp*dt;
     const th=d3Rest(FACE_ORDER[PS.face])+PS.phase*90,f=FACE_ORDER.indexOf(d3FrontLetter(th));
-    if(f!==PS.shown){if(PS.shown>=0)playSfx(pick(SFX.tick),{vol:.15});PS.shown=f;CURRENT_FACE=FACE_ORDER[f]}
+    if(f!==PS.shown){if(PS.shown>=0&&PS.kind!=='dance'&&!(typeof TUNE!=='undefined'&&TUNE.playing))playSfx(pick(SFX.tick),{vol:.15});PS.shown=f;CURRENT_FACE=FACE_ORDER[f]}   // (no ticking under the dance music)
     d3Pose({theta:th,tilt:2});
     partyFrame(el,t,loud);
     if(PS.owner&&(PS.kind!=='dance'||SHARE.on)&&MODE==='online'&&channel&&performance.now()-PS.lastSend>140){PS.lastSend=performance.now();
