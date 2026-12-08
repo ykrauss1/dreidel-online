@@ -1220,7 +1220,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v215';
+const APP_VERSION='v216';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -1689,12 +1689,18 @@ function famUseLocal(){
     });
 }
 // online: our family's name and members
-function famUseOnline(nameId,listId){
-    famChooser(([f])=>{
-        if(!f)return;document.getElementById(nameId).value=f.name.slice(0,20);
-        const d=document.getElementById(listId);d.innerHTML='';
-        (f.players||[]).slice(0,10).forEach(p=>{addMemberInput(listId);const r=d.lastElementChild;r.querySelector('.member-name').value=p.name;r.dataset.fk=f.key;r.dataset.fpid=p.id;if(p.avatar||p.level)applyPersona(r,p);famRowPhoto(r)});
-    },true);
+function famUseOnline(nameId,listId){famChooser(([f])=>{if(f)famFillOnline(f,nameId,listId)},true)}
+function famFillOnline(f,nameId,listId){
+    document.getElementById(nameId).value=f.name.slice(0,20);
+    const d=document.getElementById(listId);d.innerHTML='';
+    (f.players||[]).slice(0,10).forEach(p=>{addMemberInput(listId);const r=d.lastElementChild;r.querySelector('.member-name').value=p.name;r.dataset.fk=f.key;r.dataset.fpid=p.id;if(p.avatar||p.level)applyPersona(r,p);famRowPhoto(r)});
+}
+// invited to a family room: our family (the one this device uses, or the only one saved here) is filled in by itself
+function famAutoJoin(){
+    if(document.getElementById('joinFamilyName').value.trim())return '';
+    const ks=famKeys(),k=lsGet('dreidel_my_fam')||(ks.length===1?ks[0]:''),f=k&&famLocal(k);
+    if(!f||!(f.players||[]).length)return '';
+    famFillOnline(f,'joinFamilyName','joinMembers');return f.name;
 }
 function famRowPhoto(r){const ph=photoOrSilh({fk:r.dataset.fk,fpid:r.dataset.fpid});let im=r.querySelector('.row-photo');
     if(!ph){im&&im.remove();return}if(!im){im=document.createElement('img');im.className='row-photo';im.alt='';r.insertBefore(im,r.querySelector('input'))}im.src=ph}
@@ -1799,7 +1805,8 @@ function joinRoomCode(r,t){
         if(t==='family')setOnlineType('family');showOnlineTab('join');
         document.getElementById('joinCode').value=r;
         const n=document.getElementById(t==='family'?'joinFamilyName':'joinName');n&&n.focus();
-        floatText(n||document.body,'👋 הוזמנתם! '+(t==='family'?'טענו את המשפחה':'כתבו שם')+' ולחצו "הצטרף"','plus')}catch(e){}
+        const fam=t==='family'?famAutoJoin():'';
+        floatText(n||document.body,fam?`👋 הוזמנתם! משפחת ${fam} כבר כאן — לחצו "הצטרף"`:'👋 הוזמנתם! '+(t==='family'?'טענו את המשפחה':'כתבו שם')+' ולחצו "הצטרף"','plus')}catch(e){}
 }
 (function joinFromLink(){const q=new URLSearchParams(location.search),r=(q.get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
     const iv=+q.get('inv');if(iv){INV.later.add(iv);setTimeout(()=>{if(AUTH.allowed)sbRpc('dreidel_invite_dismiss',{p_id:iv}).catch(()=>{})},4000)}
