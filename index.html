@@ -1215,7 +1215,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v213';
+const APP_VERSION='v214';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -2296,6 +2296,22 @@ async function loadHebcal(){
     return ok;
 }
 setTimeout(loadHebcal,1200);
+// 🌇 real sunset times from Hebcal's zmanim (Jerusalem), so the new candle comes exactly at sunset — kept on the device for the season;
+//    until they arrive (or offline) 16:30 is used
+let SUNSETS=null;
+try{SUNSETS=JSON.parse(lsGet('dreidel_sunsets')||'null')}catch(e){}
+async function loadSunsets(){
+    const now=new Date(),k=ymd(now);if(SUNSETS&&SUNSETS[k])return;
+    try{
+        const a=new Date(now.getTime()-3*864e5),b=new Date(now.getTime()+40*864e5),ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);
+        const r=await fetch(`https://www.hebcal.com/zmanim?cfg=json&geonameid=281184&start=${ymd(a)}&end=${ymd(b)}`,{signal:ctl.signal});
+        const j=await r.json(),ss=(j.times||{}).sunset||{},map={};
+        for(const dt in ss){const m=String(ss[dt]).match(/T(\d\d):(\d\d)/);if(m)map[dt]=+m[1]*60+ +m[2]}
+        if(Object.keys(map).length){SUNSETS=map;lsSet('dreidel_sunsets',JSON.stringify(map));try{showNight()}catch(e){}}
+    }catch(e){}
+}
+setTimeout(loadSunsets,1500);
+function duskMins(d){const v=SUNSETS&&SUNSETS[ymd(d)];return typeof v==='number'?v:16*60+30}
 function setTestNight(v){ssSet('dreidel_testnight',v||'');showNight()}
 // Hebrew numerals: 25 → כ"ה, 15 → ט"ו, 787 → תשפ"ז, 1 → א'
 function gem(n){
@@ -2306,7 +2322,7 @@ function gem(n){
 // the Hebrew date for the summary: "כ"ה כסלו תשפ"ז · א' דחנוכה". The day follows the night — after dusk it is already the next day.
 function hebDateLine(d){
     d=d||new Date();const mins=d.getHours()*60+d.getMinutes();
-    if(mins>=16*60+30)d=new Date(d.getTime()+864e5);   // (winter dusk in Israel; the game is played after candle lighting)
+    if(mins>=duskMins(d))d=new Date(d.getTime()+864e5);   // (after sunset it is already the next day)
     try{
         const f=new Intl.DateTimeFormat('he-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'});
         const P=x=>{const o={};f.formatToParts(x).forEach(q=>o[q.type]=q.value);return o};
@@ -2323,8 +2339,8 @@ function hanukkahNight(d){
     d=d||new Date();
     // the Jewish day follows the night: the candles of a night are lit at nightfall on the civil day before,
     // so a civil date's evening is already that night; and after midnight (until dawn) it is still the same night as the evening before
-    // until nightfall it is still last night's candle (in the morning of 8 December after the 4th candle — still the 4th); from nightfall, the new one
-    if(d.getHours()*60+d.getMinutes()<16*60+30)d=new Date(d.getTime()-864e5);
+    // until sunset it is still last night's candle (in the morning of 8 December after the 4th candle — still the 4th); from nightfall, the new one
+    if(d.getHours()*60+d.getMinutes()<duskMins(d))d=new Date(d.getTime()-864e5);
     if(HEB_NIGHTS)return HEB_NIGHTS[ymd(d)]||0;
     try{
         const f=new Intl.DateTimeFormat('en-u-ca-hebrew',{month:'long',day:'numeric'});
