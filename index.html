@@ -576,12 +576,17 @@ body:has(#gameScreen:not(.hidden)) .app-copy{display:none}   /* on the home scre
     .power-bar-bg{width:200px;height:12px}.power-label{font-size:1rem}
     .waiting-text{font-size:1rem}
     /* online: the video gets the whole left side, the log goes under the cards */
-    .game-layout.with-video:not(.vid-off){grid-template-columns:minmax(240px,300px) minmax(320px,400px) 1fr;
-        grid-template-areas:"top top top" "players dreidel video" "log controls video"}
+    /* (the players' list and the video run down their own columns; the dreidel and the spin controls stay together at the top of the middle — always on screen) */
+    .game-layout.with-video:not(.vid-off){grid-template-columns:minmax(240px,300px) minmax(320px,400px) 1fr;grid-template-rows:auto auto auto 1fr;
+        grid-template-areas:"top top top" "players dreidel video" "players controls video" "players log video"}
+    .game-layout.with-video:not(.vid-off) .players-area,.game-layout.with-video:not(.vid-off) .dreidel-zone{align-self:start}
     .game-layout.with-video:not(.vid-off) .game-sidebar{display:contents}
     .game-layout.with-video:not(.vid-off) #videoSection{grid-area:video;align-self:start;margin-top:10px}
-    .game-layout.with-video:not(.vid-off) #videoSection.v-stack{justify-self:end;width:min(100%,330px)}   /* just two cameras: one above the other, in a narrow column that hides less of the room */
-    .game-layout.with-video:not(.vid-off) #videoSection.v-stack .video-tile{flex-basis:100%}
+    /* the cameras use the whole of their column, but never taller than the screen */
+    .game-layout.with-video:not(.vid-off) #videoSection .video-tile{max-height:calc(100vh - 150px)}
+    .game-layout.with-video:not(.vid-off) #videoSection:not(.v-stack) .video-grid:not(.cols-1) .video-tile{max-height:calc((100vh - 170px)/2)}
+    /* two cameras: one above the other, each as big as half the screen's height allows */
+    .game-layout.with-video:not(.vid-off) #videoSection.v-stack .video-tile{flex:0 0 auto;width:min(100%,calc((100vh - 190px)/2*4/3));max-height:none}
     .game-layout.with-video:not(.vid-off) #logPanel{grid-area:log;align-self:start}
     .game-layout.with-video:not(.vid-off) .log-entries{max-height:160px}
     .game-layout.with-video:not(.vid-off) .players-grid{grid-template-columns:1fr 1fr}
@@ -1215,7 +1220,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v214';
+const APP_VERSION='v215';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -2850,6 +2855,8 @@ function fitDreidel(needBtn){
         if(r.bottom>innerHeight||r.top<0)b.scrollIntoView({block:'nearest',behavior:'smooth'})}
 }
 window.addEventListener('resize',()=>{refreshSpinUI.key='';refreshSpinUI()});
+// the screen around the dreidel changes during an online game (cameras come and go, homes join) — keep the dreidel and the spin controls on the screen
+setInterval(()=>{if(typeof spinning!=='undefined'&&spinning)return;if(DANCE&&DANCE.on)return;try{fitDreidel(false)}catch(e){}},1500);
 document.getElementById('spinPrompt').addEventListener('click',()=>{const m=spinMode();if(m==='shake'&&!IS_TOUCH){rmPairOpen();return}if(m==='clap'&&!MIC.on)micStart().then(refreshSpinUI);if(m==='sing')singButton()});
 document.getElementById('spinModes').addEventListener('click',e=>{
     const b=e.target.closest('button[data-m]');if(!b)return;
