@@ -1220,7 +1220,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v216';
+const APP_VERSION='v217';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3432,8 +3432,12 @@ document.getElementById('micBadge').addEventListener('click',()=>{uiConfirm('ל�
 function pitchClarity(b,sr){
     const N=1024,minL=Math.floor(sr/900),maxL=Math.min(b.length-N-1,Math.floor(sr/85));
     let e0=0;for(let i=0;i<N;i++)e0+=b[i]*b[i];if(e0<1e-7){MIC.f0=0;return 0}
-    let best=0,bestL=0;
-    for(let L=minL;L<maxL;L+=2){let s=0;for(let i=0;i<N;i++)s+=b[i]*b[i+L];const c=s/e0;if(c>best){best=c;bestL=L}}
+    // every multiple of the true period correlates almost as well — take the SHORTEST lag that is nearly as good as the best
+    //    (otherwise the pitch jumps an octave or a fifth down at random, and a held note never looks held)
+    const cs=[];let best=0;
+    for(let L=minL;L<maxL;L+=2){let s=0,eL=0;for(let i=0;i<N;i++){const y=b[i+L];s+=b[i]*y;eL+=y*y}const c=s/Math.sqrt(e0*eL+1e-12);cs.push([L,c]);if(c>best)best=c}
+    let bestL=0;
+    for(let k=1;k<cs.length-1;k++){const c=cs[k][1];if(c>=best*.88&&c>=cs[k-1][1]&&c>=cs[k+1][1]){bestL=cs[k][0];break}}
     MIC.f0=bestL?sr/bestL:0;
     return best;
 }
@@ -3488,9 +3492,13 @@ function micLoop(){
     document.getElementById('micLevel').style.setProperty('--lv',Math.min(100,rms*400).toFixed(0)+'%');   // (shows only what we hear besides our own music)
     // ── clap: a sudden, noisy (high zero-crossing) burst well above the background that dies away fast ──
     const strict=now<SFX_BUSY_UNTIL?1.8:1;
+    //    Speech has bursts too ("p", "t", "k"…), but they rise more slowly, carry a voice (pitch) and fade more slowly —
+    //    a clap jumps up out of near-quiet within a frame or two, has no pitch at all, and is almost gone 75 ms later.
+    const rh=MIC.rh||(MIC.rh=[]);const before=rh.length>=3?Math.max(rh[rh.length-3],rh[rh.length-2])+1e-4:1;
     if(MIC.pending){
-        if(now-MIC.pending.t>75){const p=MIC.pending;MIC.pending=null;if(rms<p.rms*.5){MIC.lastClap=p.t;onClap()}}
-    }else if(rms>Math.max(.03,MIC.noise*5)*strict&&peak>.12*strict&&zcr>.06&&now-MIC.lastClap>150){MIC.pending={t:now,rms}}
+        if(now-MIC.pending.t>75){const p=MIC.pending;MIC.pending=null;if(rms<p.rms*.35&&MIC.clarity<.55){MIC.lastClap=p.t;onClap()}}
+    }else if(rms>Math.max(.03,MIC.noise*5)*strict&&peak>.12*strict&&zcr>.09&&rms>before*4&&MIC.clarity<.5&&now-MIC.lastClap>150){MIC.pending={t:now,rms}}
+    rh.push(rms);if(rh.length>6)rh.shift();
     // ── singing: a steady pitched voice ──
     // Talking is also "pitched", so what tells singing apart is HELD NOTES: the pitch stays put for ~¼ s.
     // In speech the pitch slides all the time. We want two held notes within 3.5 s, and mostly voiced sound.
@@ -3500,16 +3508,17 @@ function micLoop(){
     if(voiced){
         if(!MIC.voiceStart)MIC.voiceStart=now;MIC.lastVoiced=now;MIC.loud=MIC.loud*.9+rms*.1;
         const st=12*Math.log2(MIC.f0);
-        if(MIC.noteSt&&Math.abs(st-MIC.noteSt)<1.2){MIC.noteHold+=dtm;MIC.noteSt=MIC.noteSt*.85+st*.15}   // a real voice wobbles (vibrato)
+        const dd=MIC.noteSt?Math.abs(((st-MIC.noteSt)%12+18)%12-6):99;                  // (distance in semitones ignoring octave slips of the pitch finder)
+        if(MIC.noteSt&&dd<1.2){MIC.noteHold+=dtm;if(Math.abs(st-MIC.noteSt)<1.2)MIC.noteSt=MIC.noteSt*.85+st*.15}   // a real voice wobbles (vibrato)
         else{if(now-(MIC.lastOnset||0)>180){MIC.lastOnset=now;MIC.onsets=(MIC.onsets||0)+1}   // a new note = a beat
             MIC.noteSt=st;MIC.noteHold=0;MIC.noteCounted=false}
-        if(MIC.noteHold>=170&&!MIC.noteCounted){MIC.noteCounted=true;MIC.notes.push(now)}
-        if(SING.armed||SING.on)SING.voicedMs=(SING.voicedMs||0)+dtm;
+        if(MIC.noteHold>=260&&!MIC.noteCounted){MIC.noteCounted=true;MIC.notes.push(now)}   // (a sung note is held; spoken vowels rarely last a quarter second at one pitch)
+        if((SING.armed||SING.on)&&MIC.noteHold>=150)SING.voicedMs=(SING.voicedMs||0)+dtm;   // only sung (held) notes count toward the turn — talking does not
     }else{MIC.noteHold=0;MIC.noteSt=0;MIC.noteCounted=false;if(MIC.voiceStart&&now-MIC.lastVoiced>380)MIC.voiceStart=0}
     while(MIC.notes.length&&now-MIC.notes[0]>4000)MIC.notes.shift();
     MIC.vh.push(voiced?1:0);if(MIC.vh.length>90)MIC.vh.shift();          // ~1.5 s of frames
     const vRatio=MIC.vh.reduce((a,x)=>a+x,0)/MIC.vh.length;
-    MIC.singing=MIC.notes.length>=2&&vRatio>=.35;
+    MIC.singing=MIC.notes.length>=3&&vRatio>=.45;                         // three held notes in 4 s, mostly voice — that is a song, not a sentence
     MIC.raf=requestAnimationFrame(micLoop);
 }
 function onClap(){
