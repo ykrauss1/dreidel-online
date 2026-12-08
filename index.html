@@ -394,6 +394,14 @@ body.dancing #danceStopFloat{display:block}
 .pause-corner .pc-q{font-size:1.08rem;font-weight:600}
 .pause-corner .pc-a{margin-top:8px;color:#9fe39a;opacity:0;transition:opacity .6s}
 .pause-corner .pc-a.on{opacity:1}
+.mg-bal{position:absolute;bottom:-140px;border-radius:50% 50% 48% 48%;display:flex;align-items:center;justify-content:center;cursor:pointer;animation:balUp linear forwards;box-shadow:inset -8px -10px 0 rgba(0,0,0,.15),inset 6px 6px 0 rgba(255,255,255,.25)}
+.mg-bal::after{content:'';position:absolute;bottom:-26px;left:50%;width:1.5px;height:26px;background:rgba(255,255,255,.6)}
+.mg-bal span{font-size:2rem;font-weight:900;color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.4);pointer-events:none}
+.mg-bal.pop{animation:none;transform:scale(1.4);opacity:0;transition:.25s}
+@keyframes balUp{to{transform:translateY(calc(-100vh - 200px))}}
+.mg-bal-tgt{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:2;background:rgba(14,18,44,.85);border:1px solid var(--gold);border-radius:999px;padding:4px 16px;font-size:1.1rem;color:#fff}
+.mg-bal-tgt b{color:var(--gold);font-size:1.6rem;margin-inline-start:6px}.mg-bal-tgt.flash{animation:tgtFlash .6s}
+@keyframes tgtFlash{50%{transform:translateX(-50%) scale(1.3);background:#f5c542;color:#000}}
 .timer-plus{margin-inline-start:8px;font:inherit;font-size:.8rem;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--gold);background:rgba(245,197,66,.15);color:var(--gold);cursor:pointer}.timer-plus:hover{background:rgba(245,197,66,.3)}
 .pause-corner .pc-opts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.pause-corner .pc-opts button{font:inherit;font-size:.92rem;padding:7px 8px;border-radius:10px;border:1px solid rgba(245,197,66,.4);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;text-align:center}
 .pause-corner .pc-opts button:hover:not(:disabled){background:rgba(245,197,66,.22)}.pause-corner .pc-opts button.ok{background:#2f8f45;border-color:#7fe08f}.pause-corner .pc-opts button.no{background:#8f2f3a;border-color:#e07f8a}.pause-corner .pc-opts button:disabled{cursor:default}
@@ -991,6 +999,10 @@ body.rm-mg .mg{z-index:99500}
                     <button data-m="race">⚡ מירוץ לחצנים</button>
                     <button data-m="coins">🪙 תפיסת מטבעות</button>
                     <button data-m="maze">🔨 המכבי במבוך</button>
+                    <button data-m="digger">⛏️ חופר המנהרות</button>
+                    <button data-m="tetris">🧱 טטריס</button>
+                    <button data-m="donuts">🍩 סופגניות</button>
+                    <button data-m="balloons">🎈 בלוני אותיות</button>
                     <button data-m="candles">🕯️ הדלקת נרות</button>
                     <button data-m="nights">🕎 נרות הלילה</button>
                     <button type="button" class="ask-btn" id="askBtn" onclick="askTriviaNow()" title="שאלת חנוכה לשחקן שבתור — עכשיו">❓ שאלה עכשיו</button>
@@ -1223,7 +1235,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v221';
+const APP_VERSION='v222';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -2735,7 +2747,7 @@ function spinFromInput(power,how,extra){
     NEXT_EXTRA=Object.assign({power:spinPower},extra||{});
     if(how==='hold'&&spinPower>0.93)NEXT_EXTRA.skill='bull';
     const pm=document.getElementById('powerMeter');pm.classList.remove('hidden');
-    document.getElementById('powerClicks').textContent={taps:'● ● ●',hold:'🎯',flick:'👋',circle:'🌀',shake:'📳',clap:'👏👏👏',sing:'🎤',wheel:'🖱️',letter:'✍️',drum:'🥁',race:'⚡',coins:'🪙',maze:'🔨',candles:'🕯️',nights:'🕎'}[how]||'';
+    document.getElementById('powerClicks').textContent={taps:'● ● ●',hold:'🎯',flick:'👋',circle:'🌀',shake:'📳',clap:'👏👏👏',sing:'🎤',wheel:'🖱️',letter:'✍️',drum:'🥁',race:'⚡',coins:'🪙',maze:'🔨',digger:'⛏️',tetris:'🧱',donuts:'🍩',balloons:'🎈',candles:'🕯️',nights:'🕎'}[how]||'';
     document.getElementById('powerFill').style.width=Math.round(spinPower*100)+'%';
     const bull=how==='hold'&&spinPower>0.93;
     document.getElementById('powerLabel').textContent=bull?'🎯 בול בשיא!':spinPower>0.75?'💥 חזק מאוד!':spinPower>0.4?'👍 בינוני':'😴 עייף...';
@@ -2832,7 +2844,7 @@ document.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){if(pressA
 //   hold   — hold "סובב" (or space), a meter swings, release at the top
 //   shake  — shake the phone
 var IS_TOUCH=!!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches);
-const SPIN_MODES=['circle','wheel','flick','taps','hold','clap','sing','shake','letter','drum','race','coins','maze','candles','nights'];
+const SPIN_MODES=['circle','wheel','flick','taps','hold','clap','sing','shake','letter','drum','race','coins','maze','digger','tetris','donuts','balloons','candles','nights'];
 function spinMode(){let m=lsGet('dreidel_spinmode')||'circle';if(m==='wheel'&&IS_TOUCH)m='circle';return SPIN_MODES.includes(m)?m:'circle'}
 const PROMPTS={
     circle:()=>CIRCLE.armed?(IS_TOUCH?G2('🌀 עכשיו סובב את האצבע במעגלים, בכל מקום על המסך... ועזוב!','🌀 עכשיו סובבי את האצבע במעגלים, בכל מקום על המסך... ועזבי!')
@@ -2851,6 +2863,10 @@ const PROMPTS={
     race:()=>G2('⚡ לחץ "התחל!" — ואז שמאלי, ימני, שמאלי, ימני… מהר!','⚡ לחצי "התחילי!" — ואז שמאלי, ימני, שמאלי, ימני… מהר!'),
     coins:()=>G2('🪙 לחץ "התחל!" ותפוס כמה שיותר מטבעות','🪙 לחצי "התחילי!" ותפסי כמה שיותר מטבעות'),
     maze:()=>G2('🔨 לחץ "התחל!" — המכבי אוסף טיפות שמן ובורח מהיוונים (חיצים / החלקה)','🔨 לחצי "התחילי!" — המכבי אוסף טיפות שמן ובורח מהיוונים (חיצים / החלקה)'),
+    digger:()=>G2('⛏️ לחץ "התחל!" — חפור למטבעות, והיזהר מהסלעים שנופלים','⛏️ לחצי "התחילי!" — חפרי למטבעות, והיזהרי מהסלעים שנופלים'),
+    tetris:()=>G2('🧱 לחץ "התחל!" — סדר את החלקים ומלא שורות','🧱 לחצי "התחילי!" — סדרי את החלקים ומלאי שורות'),
+    donuts:()=>G2('🍩 לחץ "התחל!" — תפוס סופגניות בצלחת (לא את השרופות!)','🍩 לחצי "התחילי!" — תפסי סופגניות בצלחת (לא את השרופות!)'),
+    balloons:()=>G2('🎈 לחץ "התחל!" — פוצץ רק בלונים עם האות שלמעלה','🎈 לחצי "התחילי!" — פוצצי רק בלונים עם האות שלמעלה'),
     candles:()=>G2('🕯️ לחץ "התחל!" והדלק את כל הנרות משמאל לימין — והשמש בסוף. מהר = סיבוב חזק','🕯️ לחצי "התחילי!" והדליקי את כל הנרות משמאל לימין — והשמש בסוף. מהר = סיבוב חזק'),
     nights:()=>G2('🕎 חידה: לחץ "התחל!" והדלק את חנוכיית השמן כמו בלילה של היום — הבזיכים הנכונים, בסדר הנכון. בזך לא נכון יאדים','🕎 חידה: לחצי "התחילי!" והדליקי את חנוכיית השמן כמו בלילה של היום — הבזיכים הנכונים, בסדר הנכון. בזך לא נכון יאדים'),
     clap:()=>MIC.on?G2('👏 מחא כפיים — כל עוד מוחאים הוא מסתובב!','👏 מחאי כפיים — כל עוד מוחאים הוא מסתובב!'):'👏 לחיצה כאן מפעילה את המיקרופון',
@@ -2908,9 +2924,9 @@ document.getElementById('spinModes').addEventListener('click',e=>{
 setInterval(refreshSpinUI,500); // cheap safety net (turn changes online, modal closes, …)
 // ═══════════ 🎮 mouse mini-games — the score is the strength of the spin ═══════════
 // Made for a big family round one big screen: everything is done with the mouse (or a finger), passed from hand to hand.
-var MG_MODES=['letter','drum','race','coins','maze','candles','nights'];
+var MG_MODES=['letter','drum','race','coins','maze','digger','tetris','donuts','balloons','candles','nights'];
 var MG={open:false,mode:'',timers:[],raf:0};
-const MG_TITLES={letter:'✍️ ציור',drum:'🥁 תיפוף בקצב',race:'⚡ מירוץ לחצנים',coins:'🪙 תפיסת מטבעות',maze:'🔨 המכבי במבוך',candles:'🕯️ הדלקת נרות',nights:'🕎 נרות הלילה'};
+const MG_TITLES={letter:'✍️ ציור',drum:'🥁 תיפוף בקצב',race:'⚡ מירוץ לחצנים',coins:'🪙 תפיסת מטבעות',maze:'🔨 המכבי במבוך',digger:'⛏️ חופר המנהרות',tetris:'🧱 טטריס',donuts:'🍩 צלחת הסופגניות',balloons:'🎈 בלוני אותיות',candles:'🕯️ הדלקת נרות',nights:'🕎 נרות הלילה'};
 // the player's age group (1 little · 2 child · 3 grown-up) tunes every mini-game: easier for the little ones, harder for grown-ups
 function mgAge(){return playerLevel(G.players[G.currentTurn])}
 function byAge(little,child,grown){const a=mgAge();return a===1?little:a===3?grown:child}
@@ -2934,7 +2950,7 @@ function mgStart(mode){
     mgEl('mgScore').textContent='';mgEl('mgFoot').textContent='';mgBar(1);
     const area=mgEl('mgArea');area.innerHTML='';area.className='mg-area mga-'+mode;
     o.classList.add('show');refreshSpinUI();
-    ({letter:mgLetter,drum:mgDrum,race:mgRace,coins:mgCoins,maze:mgMaze,candles:a=>mgCandles(a,false),nights:a=>mgCandles(a,true)})[mode](area);
+    ({letter:mgLetter,drum:mgDrum,race:mgRace,coins:mgCoins,maze:mgMaze,digger:mgDigger,tetris:mgTetris,donuts:mgDonuts,balloons:mgBalloons,candles:a=>mgCandles(a,false),nights:a=>mgCandles(a,true)})[mode](area);
 }
 function mgCancel(){if(!MG.open)return;mgClear();if(MG.onClose){MG.onClose();MG.onClose=null}MG.open=false;mgEl('mg').classList.remove('show');resetSpinUI();refreshSpinUI()}
 // the game ended: show how it went for a moment, then the dreidel flies with that strength
@@ -3046,6 +3062,158 @@ function mgMaze(area){
     mgCountIn(area,'🔨 המכבי במבוך',()=>{running=true;t0=performance.now();P.t=t0;Gs.forEach(q=>q.t=t0+600);mgEl('mgScore').textContent='🫒 0';tick();
         mgTimed(DUR,null,end)});
     const oldOff=MG.off;MG.off=()=>{oldOff&&oldOff();cancelAnimationFrame(MG.raf2);cv.removeEventListener('pointerdown',pd);cv.removeEventListener('pointerup',pu)};
+}
+
+// ── shared: a canvas that fills the mini-game area ──
+function mgCanvas(area,cls){
+    const cv=document.createElement('canvas');cv.className=cls;area.appendChild(cv);
+    const W=area.clientWidth,H=area.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
+    cv.width=W*dpr;cv.height=H*dpr;cv.style.cssText=`position:absolute;inset:0;width:${W}px;height:${H}px;touch-action:none`;
+    const g=cv.getContext('2d');g.scale(dpr,dpr);
+    const emoji=(ch,x,y,sz)=>{g.font=`${sz}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(ch,x,y)};
+    return {cv,g,W,H,emoji};
+}
+function mgListen(el,ev,f,opt){el.addEventListener(ev,f,opt);const old=MG.off;MG.off=()=>{old&&old();el.removeEventListener(ev,f,opt)}}
+
+// ── ⛏️ the tunnel digger (a tiny Digger): dig through the earth to the coins — and watch the stones above: dig under one and it falls! 15 seconds ──
+//    mouse / finger: hold it down where to go (the digger walks there); or the arrows
+function mgDigger(area){
+    const C=13,R=9,DUR=15000,NEED=byAge(6,9,12),STEP=byAge(170,150,130);
+    const {cv,g,W,H,emoji}=mgCanvas(area,'mg-dig');const cs=Math.floor(Math.min((W-10)/C,(H-10)/R)),ox=Math.floor((W-cs*C)/2),oy=Math.floor((H-cs*R)/2);
+    const E=[];for(let r=0;r<R;r++){E.push([]);for(let c=0;c<C;c++)E[r].push(r===0?0:1)}   // 1 earth, 0 dug (the top row is open sky)
+    const item=new Map();                                                                      // 'c' coin · 'r' rock
+    const free=()=>{for(let k=0;k<200;k++){const r=1+Math.floor(Math.random()*(R-1)),c=Math.floor(Math.random()*C);if(!item.has(r*C+c)&&!(r<=2&&Math.abs(c-6)<=1))return r*C+c}return -1};
+    for(let i=0;i<byAge(14,16,18);i++){const k=free();if(k>=0)item.set(k,'c')}
+    for(let i=0;i<byAge(5,7,9);i++){const k=free();if(k>=0&&Math.floor(k/C)<R-1)item.set(k,'r')}
+    const P={r:0,c:6,pr:0,pc:6,t:0,safe:0};let want=null,keyDir=null,got=0,running=false;const falling=[];
+    mgEl('mgFoot').textContent=IS_TOUCH?G2('גע ממשיך במקום — והחופר הולך לשם. זהירות מהסלעים!','געי והחזיקי במקום — והחופר הולך לשם. זהירות מהסלעים!'):G2('לחץ והחזק בעכבר איפה לחפור (או חיצים). זהירות מהסלעים!','לחצי והחזיקי בעכבר איפה לחפור (או חיצים). זהירות מהסלעים!');
+    const cellAt=e=>{const b=cv.getBoundingClientRect();return[Math.floor((e.clientY-b.top-oy)/cs),Math.floor((e.clientX-b.left-ox)/cs)]};
+    let down=false;
+    mgListen(cv,'pointerdown',e=>{e.preventDefault();down=true;want=cellAt(e)});
+    mgListen(cv,'pointermove',e=>{if(down)want=cellAt(e)});
+    mgListen(window,'pointerup',()=>{down=false;want=null});
+    mgListen(window,'keydown',e=>{const m={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key];if(m){e.preventDefault();keyDir=m}});
+    mgListen(window,'keyup',e=>{if(e.key.startsWith('Arrow'))keyDir=null});
+    const draw=now=>{
+        g.clearRect(0,0,W,H);
+        g.fillStyle='#24345e';g.fillRect(ox,oy,cs*C,cs);                                          // sky
+        for(let r=1;r<R;r++)for(let c=0;c<C;c++){g.fillStyle=E[r][c]?((r+c)%2?'#7a4a22':'#6e421e'):'#1a1208';g.fillRect(ox+c*cs,oy+r*cs,cs,cs)}
+        item.forEach((v,k)=>{const r=Math.floor(k/C),c=k%C;emoji(v==='c'?'🪙':'🪨',ox+(c+.5)*cs,oy+(r+.5)*cs,cs*.72)});
+        falling.forEach(f=>emoji('🪨',ox+(f.c+.5)*cs,oy+(f.y+.5)*cs,cs*.72));
+        const fr=Math.min(1,(now-P.t)/STEP),x=ox+(P.pc+(P.c-P.pc)*fr+.5)*cs,y=oy+(P.pr+(P.r-P.pr)*fr+.5)*cs;
+        g.globalAlpha=now<P.safe?.5+.5*Math.sin(now/60):1;emoji('⛏️',x,y,cs*.75);g.globalAlpha=1;
+    };
+    const tick=()=>{
+        if(MG.done)return;const now=performance.now();
+        if(running&&now-P.t>=STEP){
+            let d=keyDir;if(!d&&want){const dr=want[0]-P.r,dc=want[1]-P.c;if(dr||dc)d=Math.abs(dc)>=Math.abs(dr)?[0,Math.sign(dc)]:[Math.sign(dr),0]}
+            P.pr=P.r;P.pc=P.c;P.t=now;
+            if(d){const r=P.r+d[0],c=P.c+d[1];
+                if(r>=0&&r<R&&c>=0&&c<C&&item.get(r*C+c)!=='r'){P.r=r;P.c=c;if(E[r][c]){E[r][c]=0;playSfx(pick(SFX.tick),{vol:.12,rate:.7})}
+                    if(item.get(r*C+c)==='c'){item.delete(r*C+c);got++;playCoinSound();mgEl('mgScore').textContent='🪙 '+got}}}
+            // a stone with nothing under it starts to fall
+            item.forEach((v,k)=>{if(v!=='r')return;const r=Math.floor(k/C),c=k%C;if(r<R-1&&!E[r+1][c]&&!item.has((r+1)*C+c)){item.delete(k);falling.push({c,y:r,t:now+350})}});
+        }
+        for(let i=falling.length-1;i>=0;i--){const f=falling[i];if(now<f.t)continue;f.y+=.25;
+            const r=Math.floor(f.y+.75);
+            if(running&&now>P.safe&&f.c===P.c&&Math.abs(f.y-P.r)<.6){P.safe=now+1500;const sp=Math.min(got,2);got-=sp;mgEl('mgScore').textContent='🪙 '+got;playSfx(pick(SFX.click),{vol:.5,rate:.5});P.r=P.pr=0;P.c=P.pc=6}
+            if(r>=R-1||E[r+1]?.[f.c]||item.has((r+1)*C+f.c)){falling.splice(i,1);const k=Math.min(R-1,r)*C+f.c;if(!item.has(k))item.set(k,'r');playSfx(pick(SFX.click),{vol:.35,rate:.4})}}
+        draw(now);MG.raf2=requestAnimationFrame(tick)};
+    const end=()=>{if(MG.done)return;running=false;cancelAnimationFrame(MG.raf2);mgFinish(Math.max(.15,Math.min(1,got/NEED)),`⛏️ ${got} מטבעות מהמנהרות!`,got>0)};
+    draw(performance.now());
+    mgCountIn(area,'⛏️ חופר המנהרות',()=>{running=true;P.t=performance.now();mgEl('mgScore').textContent='🪙 0';tick();mgTimed(DUR,null,end)});
+    const o=MG.off;MG.off=()=>{o&&o();cancelAnimationFrame(MG.raf2)};
+}
+
+// ── 🧱 mini Tetris: pieces fall into a small well — make full rows. 25 seconds ──
+//    mouse / finger: the piece follows left-right · click / tap = turn · hold the button down (or drag down) = fall fast · arrows too
+function mgTetris(area){
+    const C=8,R=12,DUR=25000,NEED=byAge(14,22,30);
+    const {cv,g,W,H}=mgCanvas(area,'mg-tet');const cs=Math.floor(Math.min((H-12)/R,(W*.6)/C)),ox=Math.floor((W-cs*C)/2),oy=Math.floor((H-cs*R)/2);
+    const SH=[[[0,0],[1,0],[2,0],[3,0]],[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[2,0],[1,1]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[1,0],[2,0],[0,1]],[[1,0],[2,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]]];
+    const COL=['#4fc3f7','#f5c542','#ba68c8','#ff8a65','#64b5f6','#81c784','#e57373'];
+    const B=Array.from({length:R},()=>Array(C).fill(-1));let cur=null,score=0,lines=0,running=false,fast=false,lastFall=0;
+    const fits=(cells,x,y)=>cells.every(([a,b])=>{const c=x+a,r=y+b;return c>=0&&c<C&&r<R&&(r<0||B[r][c]<0)});
+    const spawn=()=>{const i=Math.floor(Math.random()*SH.length);cur={i,cells:SH[i].map(p=>p.slice()),x:Math.floor(C/2)-1,y:-1};if(!fits(cur.cells,cur.x,cur.y+1)){B.forEach(r=>r.fill(-1))}};
+    const rot=()=>{if(!cur||cur.i===1)return;const n=cur.cells.map(([a,b])=>[1-b+1,a]);for(const dx of [0,-1,1,-2,2])if(fits(n,cur.x+dx,cur.y)){cur.cells=n;cur.x+=dx;playSfx(pick(SFX.tick),{vol:.25,rate:1.4});return}};
+    const move=dx=>{if(cur&&fits(cur.cells,cur.x+dx,cur.y))cur.x+=dx};
+    const land=()=>{cur.cells.forEach(([a,b])=>{const r=cur.y+b,c=cur.x+a;if(r>=0)B[r][c]=cur.i});score+=1;
+        let cl=0;for(let r=R-1;r>=0;r--)if(B[r].every(v=>v>=0)){B.splice(r,1);B.unshift(Array(C).fill(-1));cl++;r++}
+        if(cl){lines+=cl;score+=cl*cl*6;playCoinSound()}else playSfx(pick(SFX.click),{vol:.3,rate:.9});
+        mgEl('mgScore').textContent=`🧱 ${score}${lines?` · ${lines} שורות`:''}`;spawn()};
+    mgEl('mgFoot').textContent=IS_TOUCH?'גרור ימינה-שמאלה · הקשה = סיבוב · גרירה למטה = נפילה מהירה':'העכבר מזיז ימינה-שמאלה · לחיצה = סיבוב · להחזיק לחוץ = נפילה מהירה · או חיצים';
+    let downT=0,downY=0,moved=false;
+    const colAt=e=>{const b=cv.getBoundingClientRect();return Math.floor((e.clientX-b.left-ox)/cs)};
+    mgListen(cv,'pointermove',e=>{if(!cur||!running)return;if(IS_TOUCH&&!downT)return;const want=colAt(e)-1;let n=0;while(cur.x<want&&n++<C&&fits(cur.cells,cur.x+1,cur.y))cur.x++;while(cur.x>want&&n++<C&&fits(cur.cells,cur.x-1,cur.y))cur.x--;
+        if(downT&&e.clientY-downY>40)fast=true;moved=true});
+    mgListen(cv,'pointerdown',e=>{e.preventDefault();downT=performance.now();downY=e.clientY;moved=false;setTimeout(()=>{if(downT&&performance.now()-downT>=240&&!IS_TOUCH)fast=true},250)});
+    mgListen(window,'pointerup',()=>{if(downT&&performance.now()-downT<240&&!fast)rot();downT=0;fast=false});
+    mgListen(window,'keydown',e=>{if(!running)return;if(e.key==='ArrowLeft'){e.preventDefault();move(-1)}else if(e.key==='ArrowRight'){e.preventDefault();move(1)}else if(e.key==='ArrowUp'){e.preventDefault();rot()}else if(e.key==='ArrowDown'){e.preventDefault();fast=true}});
+    mgListen(window,'keyup',e=>{if(e.key==='ArrowDown')fast=false});
+    const draw=()=>{
+        g.clearRect(0,0,W,H);g.fillStyle='#141a3a';g.fillRect(ox,oy,cs*C,cs*R);g.strokeStyle='#8a6ad8';g.lineWidth=2;g.strokeRect(ox-1,oy-1,cs*C+2,cs*R+2);
+        const box=(c,r,i)=>{if(r<0)return;g.fillStyle=COL[i];g.fillRect(ox+c*cs+1,oy+r*cs+1,cs-2,cs-2);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(ox+c*cs+2,oy+r*cs+2,cs-4,cs*.25)};
+        for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(B[r][c]>=0)box(c,r,B[r][c]);
+        if(cur){let gy=cur.y;while(fits(cur.cells,cur.x,gy+1))gy++;g.globalAlpha=.18;cur.cells.forEach(([a,b])=>box(cur.x+a,gy+b,cur.i));g.globalAlpha=1;cur.cells.forEach(([a,b])=>box(cur.x+a,cur.y+b,cur.i))}
+    };
+    const tick=()=>{if(MG.done)return;const now=performance.now();
+        if(running&&cur&&now-lastFall>=(fast?45:byAge(620,520,430))){lastFall=now;if(fits(cur.cells,cur.x,cur.y+1))cur.y++;else land()}
+        draw();MG.raf2=requestAnimationFrame(tick)};
+    const end=()=>{if(MG.done)return;running=false;cancelAnimationFrame(MG.raf2);mgFinish(Math.max(.15,Math.min(1,score/NEED)),lines?`🧱 ${lines} שורות מלאות! (${score} נקודות)`:`🧱 ${score} נקודות`,score>0)};
+    spawn();draw();
+    mgCountIn(area,'🧱 טטריס',()=>{running=true;lastFall=performance.now();mgEl('mgScore').textContent='🧱 0';tick();mgTimed(DUR,null,end)});
+    const o=MG.off;MG.off=()=>{o&&o();cancelAnimationFrame(MG.raf2)};
+}
+
+// ── 🍩 the sufganiyot plate: sufganiyot fall from the fryer — move the plate under them (mouse / finger / arrows).
+//    a golden one is worth 3; the burnt ones — don't catch! 12 seconds ──
+function mgDonuts(area){
+    const DUR=12000,NEED=byAge(10,15,20);
+    const {cv,g,W,H,emoji}=mgCanvas(area,'mg-don');const pw=Math.max(70,W*byAge(.24,.19,.15)),py=H-38;let px=W/2,score=0,running=false,last=0,keyV=0;
+    const items=[];
+    mgEl('mgFoot').textContent=IS_TOUCH?'הזיזו את הצלחת עם האצבע — תפסו סופגניות, לא את השרופות!':'הזיזו את הצלחת עם העכבר (או חיצים) — תפסו סופגניות, לא את השרופות!';
+    const setX=e=>{const b=cv.getBoundingClientRect();px=Math.max(pw/2,Math.min(W-pw/2,e.clientX-b.left))};
+    mgListen(cv,'pointermove',setX);mgListen(cv,'pointerdown',e=>{e.preventDefault();setX(e)});
+    mgListen(window,'keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();keyV=-1}else if(e.key==='ArrowRight'){e.preventDefault();keyV=1}});
+    mgListen(window,'keyup',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')keyV=0});
+    const spawn=()=>{const r=Math.random(),k=r<.12?'gold':r<.12+byAge(.12,.18,.24)?'burnt':'sufg';items.push({k,x:30+Math.random()*(W-60),y:-20,v:(byAge(150,190,240)+Math.random()*80)*(k==='gold'?1.25:1),rot:Math.random()*6})};
+    const draw=()=>{g.clearRect(0,0,W,H);
+        items.forEach(it=>{g.save();g.translate(it.x,it.y);g.rotate(it.rot);if(it.k==='burnt')g.filter='brightness(.35) sepia(1)';emoji('🍩',0,0,34);g.filter='none';if(it.k==='gold'){g.globalCompositeOperation='source-atop';}g.restore();
+            if(it.k==='gold'){emoji('✨',it.x+14,it.y-14,16)}});
+        g.fillStyle='#e8eef8';g.beginPath();g.ellipse(px,py,pw/2,12,0,0,7);g.fill();g.fillStyle='#b8c4d8';g.beginPath();g.ellipse(px,py+4,pw/2-10,6,0,0,7);g.fill()};
+    const tick=t=>{if(MG.done)return;const now=performance.now(),dt=Math.min(.05,(now-(last||now))/1000);last=now;
+        if(running){px=Math.max(pw/2,Math.min(W-pw/2,px+keyV*W*.9*dt));
+            for(let i=items.length-1;i>=0;i--){const it=items[i];it.y+=it.v*dt;it.rot+=dt*2;
+                if(it.y>py-14&&it.y<py+10&&Math.abs(it.x-px)<pw/2+6){items.splice(i,1);
+                    if(it.k==='burnt'){score=Math.max(0,score-2);playSfx(pick(SFX.click),{vol:.5,rate:.5});floatText(cv,'🔥 שרופה! -2','minus')}
+                    else{score+=it.k==='gold'?3:1;playCoinSound()}
+                    mgEl('mgScore').textContent='🍩 '+score}
+                else if(it.y>H+30)items.splice(i,1)}}
+        draw();MG.raf2=requestAnimationFrame(tick)};
+    const end=()=>{if(MG.done)return;running=false;cancelAnimationFrame(MG.raf2);mgFinish(Math.max(.15,Math.min(1,score/NEED)),`🍩 ${score} סופגניות בצלחת!`,score>0)};
+    draw();
+    mgCountIn(area,'🍩 צלחת הסופגניות',()=>{running=true;mgEl('mgScore').textContent='🍩 0';const sp=()=>{if(MG.done||!running)return;spawn();mgLater(sp,byAge(620,520,430)+Math.random()*200)};sp();tick();mgTimed(DUR,null,end)});
+    const o=MG.off;MG.off=()=>{o&&o();cancelAnimationFrame(MG.raf2)};
+}
+
+// ── 🎈 the letter balloons: balloons float up with letters — pop only the letter that is asked for (it changes!). 15 seconds ──
+function mgBalloons(area){
+    const DUR=15000,NEED=byAge(7,11,15),SET=['נ','ג','ה','פ'],COLS=['#e57373','#64b5f6','#81c784','#ffb74d','#ba68c8','#4dd0e1'];
+    let target=SET[Math.floor(Math.random()*4)],score=0,hits=0,running=false;
+    const tgt=document.createElement('div');tgt.className='mg-bal-tgt';area.appendChild(tgt);
+    const showT=()=>{tgt.innerHTML=`${G2('פוצץ','פוצצי')} רק: <b>${target}</b>`};showT();
+    mgEl('mgFoot').textContent=IS_TOUCH?'הקישו על הבלונים עם האות שלמעלה — האות מתחלפת!':'לחצו על הבלונים עם האות שלמעלה — האות מתחלפת!';
+    const spawn=()=>{if(MG.done||!running)return;
+        const b=document.createElement('div');b.className='mg-bal';const L=Math.random()<.45?target:SET[Math.floor(Math.random()*4)];b.dataset.l=L;
+        const sz=byAge(86,74,64);b.style.cssText=`left:${8+Math.random()*(area.clientWidth-sz-16)}px;width:${sz}px;height:${sz*1.2}px;background:${COLS[Math.floor(Math.random()*COLS.length)]};animation-duration:${byAge(5.2,4.4,3.6)+Math.random()}s`;
+        b.innerHTML=`<span>${L}</span>`;
+        b.addEventListener('pointerdown',e=>{e.preventDefault();if(b.dataset.pop||MG.done)return;b.dataset.pop=1;b.classList.add('pop');
+            if(b.dataset.l===target){score++;hits++;playCoinSound();if(hits%3===0){let n;do{n=SET[Math.floor(Math.random()*4)]}while(n===target);target=n;showT();tgt.classList.remove('flash');void tgt.offsetWidth;tgt.classList.add('flash')}}
+            else{score=Math.max(0,score-1);playSfx(pick(SFX.click),{vol:.45,rate:.6})}
+            mgEl('mgScore').textContent='🎈 '+score;setTimeout(()=>b.remove(),260)});
+        b.addEventListener('animationend',()=>b.remove());area.appendChild(b);mgLater(spawn,byAge(560,470,400)+Math.random()*150)};
+    mgCountIn(area,'🎈 בלוני אותיות',()=>{running=true;mgEl('mgScore').textContent='🎈 0';spawn();
+        mgTimed(DUR,null,()=>{running=false;mgFinish(Math.max(.15,Math.min(1,score/NEED)),`🎈 ${score} בלונים נכונים!`,hits>0)})});
 }
 
 // ── ⚡ button race: left button, right button, left, right… as fast as you can for 4 seconds ──
@@ -3274,7 +3442,7 @@ function mgLetter(area){
 
 // ── which ways to spin are shown (per device, in the settings) ──
 const MODE_NAMES={circle:'🌀 סיבוב בעכבר / באצבע',wheel:'🖱️ גלגלת העכבר',flick:'✊ זריקה',taps:'👆 3 לחיצות',hold:'🎯 החזק ושחרר',clap:'👏 מחיאות כפיים',sing:'🎤 שירה',shake:'📳 נענוע (טלפון)',
-    letter:'✍️ ציור',drum:'🥁 תיפוף בקצב',race:'⚡ מירוץ לחצנים',coins:'🪙 תפיסת מטבעות',maze:'🔨 המכבי במבוך',candles:'🕯️ הדלקת נרות',nights:'🕎 נרות הלילה (חידה)'};
+    letter:'✍️ ציור',drum:'🥁 תיפוף בקצב',race:'⚡ מירוץ לחצנים',coins:'🪙 תפיסת מטבעות',maze:'🔨 המכבי במבוך',digger:'⛏️ חופר המנהרות',tetris:'🧱 טטריס',donuts:'🍩 צלחת הסופגניות',balloons:'🎈 בלוני אותיות',candles:'🕯️ הדלקת נרות',nights:'🕎 נרות הלילה (חידה)'};
 function modesOff(){try{return JSON.parse(lsGet('dreidel_modes_off')||'[]')}catch(e){return []}}
 function applyModeVisibility(){
     const off=modesOff();
