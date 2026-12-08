@@ -1175,6 +1175,7 @@ body.rm-mg .mg{z-index:99500}
   <div class="settings-row"><label>מינ׳</label><input type="range" id="spinMin" min="0.5" max="3" step="0.5" value="1.5" oninput="document.getElementById('spinMinVal').textContent=this.value+'s'"><span class="val-label" id="spinMinVal">1.5s</span></div>
   <div class="settings-row"><label>מקס׳</label><input type="range" id="spinMax" min="2"   max="10" step="0.5" value="5"   oninput="document.getElementById('spinMaxVal').textContent=this.value+'s'"><span class="val-label" id="spinMaxVal">5s</span></div>
     <label class="sound-toggle"><input type="checkbox" id="clapBoostOn" checked> 👏 מחיאות כפיים מאריכות את הסיבוב (כשהמיקרופון פעיל)</label>
+    <div class="settings-row"><label>🎮 משחקונים</label><select id="mgLen" class="input" style="padding:5px 8px;font-size:.8rem;flex:1"><option value="0.5">קצרים מאוד (חצי זמן)</option><option value="0.75">קצרים</option><option value="1" selected>רגילים (6–25 שניות)</option><option value="1.5">ארוכים (פי 1.5)</option><option value="2">ארוכים מאוד (כפול)</option></select></div>
     <label class="sound-toggle"><input type="checkbox" id="skillLuckOn" checked> 🎯 הצלחה במשחקון משפרת את הסיכוי לג׳ ולה׳ (קצת — עדיין סביבון)</label>
   </div></details>
   <details class="sp-sec"><summary>✡️ האות הרביעית (פ / ש)</summary>
@@ -1235,7 +1236,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v222';
+const APP_VERSION='v223';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -2183,8 +2184,8 @@ function extendTime(min,remote,p){
 
 // ═══════════ SETTINGS PERSISTENCE ═══════════
 const SETTINGS_KEY='dreidel_settings';
-const SETTING_IDS=['colNun','colGimel','colHeh','colPeh','spinMin','spinMax','soundOn','fourthLetter','narratorOn','narratorLang','triviaOn','nudgeOn','nudgeAfter','nudgeShow','nudgeTimes','nudgeLines','clapBoostOn','skillLuckOn','localStartAmt','onlineStartAmt','localTime','onlineTime','localNumPlayers','hostName','joinName','hostFamilyName','joinFamilyName'];
-const RULE_IDS=['spinMin','spinMax','triviaOn','clapBoostOn','skillLuckOn','nudgeOn','nudgeAfter','nudgeShow','nudgeTimes','nudgeLines'];
+const SETTING_IDS=['colNun','colGimel','colHeh','colPeh','spinMin','spinMax','soundOn','fourthLetter','narratorOn','narratorLang','triviaOn','nudgeOn','nudgeAfter','nudgeShow','nudgeTimes','nudgeLines','clapBoostOn','skillLuckOn','mgLen','localStartAmt','onlineStartAmt','localTime','onlineTime','localNumPlayers','hostName','joinName','hostFamilyName','joinFamilyName'];
+const RULE_IDS=['spinMin','spinMax','triviaOn','clapBoostOn','skillLuckOn','mgLen','nudgeOn','nudgeAfter','nudgeShow','nudgeTimes','nudgeLines'];
 function currentRules(){const o={};RULE_IDS.forEach(id=>{const el=document.getElementById(id);if(el)o[id]=el.type==='checkbox'?el.checked:el.value});return o}
 function isRemoteGuest(){return MODE==='online'&&!IS_HOST}
 // a game rule: online guests use the host's rules; everybody else uses this device's settings
@@ -2976,6 +2977,9 @@ function mgCountIn(area,text,go){
     mgLater(()=>{c.textContent='צא!';playSfx(pick(SFX.tick),{vol:.5,rate:1.3})},1700);
     mgLater(()=>{c.remove();go()},2200);
 }
+// mini-game length from the settings (×0.5 … ×2): time and the score needed grow together
+function mgLen(){const v=+ruleVal('mgLen');return v>=.5&&v<=2?v:1}
+const mgNeed=n=>Math.max(2,Math.round(n*mgLen()));
 // a timed game: calls tick(fraction) every frame, end() when the time is up
 function mgTimed(ms,tick,end){
     const t0=performance.now();
@@ -2984,7 +2988,7 @@ function mgTimed(ms,tick,end){
 
 // ── 🪙 catch the coins: chocolate coins pop up for a moment — click as many as you can in 6 seconds ──
 function mgCoins(area){
-    let caught=0;const W=area.clientWidth,H=area.clientHeight,DUR=6000,STAY=byAge(1700,1150,850),NEED=byAge(8,12,15),SZ=byAge(.2,.15,.12);
+    let caught=0;const W=area.clientWidth,H=area.clientHeight,DUR=6000*mgLen(),STAY=byAge(1700,1150,850),NEED=mgNeed(byAge(8,12,15)),SZ=byAge(.2,.15,.12);
     mgEl('mgFoot').textContent=G2('לחץ על כמה שיותר מטבעות!','לחצי על כמה שיותר מטבעות!');
     mgCountIn(area,'🪙 תפיסת מטבעות',()=>{
         mgEl('mgScore').textContent='🪙 0';
@@ -3006,7 +3010,7 @@ function mgCoins(area){
 //    arrows on the keyboard, or swipe / tap toward where to go
 function mgMaze(area){
     const MAP=['#############','#o....#....o#','#.##.....##.#','#.#..###..#.#','#...........#','#.#..###..#.#','#.##.....##.#','#o....#....o#','#############'];
-    const R=MAP.length,C=MAP[0].length,DUR=15000,NEED=byAge(14,22,30),GN=byAge(1,2,3),PSTEP=byAge(150,135,120),GSTEP=byAge(330,250,200);
+    const R=MAP.length,C=MAP[0].length,DUR=15000*mgLen(),NEED=mgNeed(byAge(14,22,30)),GN=byAge(1,2,3),PSTEP=byAge(150,135,120),GSTEP=byAge(330,250,200);
     const cv=document.createElement('canvas');cv.className='mg-maze';area.appendChild(cv);
     const W=area.clientWidth,H=area.clientHeight,cs=Math.floor(Math.min((W-10)/C,(H-10)/R)),ox=Math.floor((W-cs*C)/2),oy=Math.floor((H-cs*R)/2);
     const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.cssText=`position:absolute;inset:0;width:${W}px;height:${H}px`;
@@ -3078,7 +3082,7 @@ function mgListen(el,ev,f,opt){el.addEventListener(ev,f,opt);const old=MG.off;MG
 // ── ⛏️ the tunnel digger (a tiny Digger): dig through the earth to the coins — and watch the stones above: dig under one and it falls! 15 seconds ──
 //    mouse / finger: hold it down where to go (the digger walks there); or the arrows
 function mgDigger(area){
-    const C=13,R=9,DUR=15000,NEED=byAge(6,9,12),STEP=byAge(170,150,130);
+    const C=13,R=9,DUR=15000*mgLen(),NEED=mgNeed(byAge(6,9,12)),STEP=byAge(170,150,130);
     const {cv,g,W,H,emoji}=mgCanvas(area,'mg-dig');const cs=Math.floor(Math.min((W-10)/C,(H-10)/R)),ox=Math.floor((W-cs*C)/2),oy=Math.floor((H-cs*R)/2);
     const E=[];for(let r=0;r<R;r++){E.push([]);for(let c=0;c<C;c++)E[r].push(r===0?0:1)}   // 1 earth, 0 dug (the top row is open sky)
     const item=new Map();                                                                      // 'c' coin · 'r' rock
@@ -3128,7 +3132,7 @@ function mgDigger(area){
 // ── 🧱 mini Tetris: pieces fall into a small well — make full rows. 25 seconds ──
 //    mouse / finger: the piece follows left-right · click / tap = turn · hold the button down (or drag down) = fall fast · arrows too
 function mgTetris(area){
-    const C=8,R=12,DUR=25000,NEED=byAge(14,22,30);
+    const C=8,R=12,DUR=25000*mgLen(),NEED=mgNeed(byAge(14,22,30));
     const {cv,g,W,H}=mgCanvas(area,'mg-tet');const cs=Math.floor(Math.min((H-12)/R,(W*.6)/C)),ox=Math.floor((W-cs*C)/2),oy=Math.floor((H-cs*R)/2);
     const SH=[[[0,0],[1,0],[2,0],[3,0]],[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[2,0],[1,1]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[1,0],[2,0],[0,1]],[[1,0],[2,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]]];
     const COL=['#4fc3f7','#f5c542','#ba68c8','#ff8a65','#64b5f6','#81c784','#e57373'];
@@ -3168,7 +3172,7 @@ function mgTetris(area){
 // ── 🍩 the sufganiyot plate: sufganiyot fall from the fryer — move the plate under them (mouse / finger / arrows).
 //    a golden one is worth 3; the burnt ones — don't catch! 12 seconds ──
 function mgDonuts(area){
-    const DUR=12000,NEED=byAge(10,15,20);
+    const DUR=12000*mgLen(),NEED=mgNeed(byAge(10,15,20));
     const {cv,g,W,H,emoji}=mgCanvas(area,'mg-don');const pw=Math.max(70,W*byAge(.24,.19,.15)),py=H-38;let px=W/2,score=0,running=false,last=0,keyV=0;
     const items=[];
     mgEl('mgFoot').textContent=IS_TOUCH?'הזיזו את הצלחת עם האצבע — תפסו סופגניות, לא את השרופות!':'הזיזו את הצלחת עם העכבר (או חיצים) — תפסו סופגניות, לא את השרופות!';
@@ -3198,7 +3202,7 @@ function mgDonuts(area){
 
 // ── 🎈 the letter balloons: balloons float up with letters — pop only the letter that is asked for (it changes!). 15 seconds ──
 function mgBalloons(area){
-    const DUR=15000,NEED=byAge(7,11,15),SET=['נ','ג','ה','פ'],COLS=['#e57373','#64b5f6','#81c784','#ffb74d','#ba68c8','#4dd0e1'];
+    const DUR=15000*mgLen(),NEED=mgNeed(byAge(7,11,15)),SET=['נ','ג','ה','פ'],COLS=['#e57373','#64b5f6','#81c784','#ffb74d','#ba68c8','#4dd0e1'];
     let target=SET[Math.floor(Math.random()*4)],score=0,hits=0,running=false;
     const tgt=document.createElement('div');tgt.className='mg-bal-tgt';area.appendChild(tgt);
     const showT=()=>{tgt.innerHTML=`${G2('פוצץ','פוצצי')} רק: <b>${target}</b>`};showT();
@@ -3218,13 +3222,13 @@ function mgBalloons(area){
 
 // ── ⚡ button race: left button, right button, left, right… as fast as you can for 4 seconds ──
 function mgRace(area){
-    let n=0,last=-1,started=false;const DUR=4000;
+    let n=0,last=-1,started=false;const DUR=4000*mgLen();
     area.innerHTML=`<div class="mg-half mg-l" id="mgL"><b>שמאלי</b><span>🖱️</span></div><div class="mg-half mg-r" id="mgR"><b>ימני</b><span>🖱️</span></div><div class="mg-count" id="mgCount">0</div>`;
     mgEl('mgFoot').textContent=IS_TOUCH?G2('הקש לסירוגין: צד שמאל, צד ימין, שמאל, ימין… מהר!','הקישי לסירוגין: צד שמאל, צד ימין, שמאל, ימין… מהר!')
         :G2('לחץ לסירוגין: לחצן שמאלי, לחצן ימני, שמאלי, ימני… מהר! (הזמן מתחיל בלחיצה הראשונה)','לחצי לסירוגין: לחצן שמאלי, לחצן ימני, שמאלי, ימני… מהר! (הזמן מתחיל בלחיצה הראשונה)');
     const hit=side=>{
         if(MG.done)return;
-        if(!started){started=true;mgTimed(DUR,null,()=>mgFinish(Math.max(.15,Math.min(1,n/byAge(16,22,28))),`⚡ ${n} לחיצות!`,n>=3))}
+        if(!started){started=true;mgTimed(DUR,null,()=>mgFinish(Math.max(.15,Math.min(1,n/mgNeed(byAge(16,22,28)))),`⚡ ${n} לחיצות!`,n>=3))}
         mgEl(side?'mgR':'mgL').classList.add('on');setTimeout(()=>mgEl(side?'mgR':'mgL')?.classList.remove('on'),90);
         if(side===last)return;                       // the same button twice does not count
         last=side;n++;mgEl('mgCount').textContent=n;playSfx(pick(SFX.click),{vol:.35,rate:1+Math.min(.6,n/40)});
