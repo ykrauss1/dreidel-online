@@ -1221,7 +1221,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v218';
+const APP_VERSION='v219';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -1696,13 +1696,25 @@ function famFillOnline(f,nameId,listId){
     const d=document.getElementById(listId);d.innerHTML='';
     (f.players||[]).slice(0,10).forEach(p=>{addMemberInput(listId);const r=d.lastElementChild;r.querySelector('.member-name').value=p.name;r.dataset.fk=f.key;r.dataset.fpid=p.id;if(p.avatar||p.level)applyPersona(r,p);famRowPhoto(r)});
 }
-// invited to a family room: our family (the one this device uses, or the only one saved here) is filled in by itself
-function famAutoJoin(){
-    if(document.getElementById('joinFamilyName').value.trim())return '';
+// our family / our name is filled in by itself — the family saved on this device, or else what was typed here last time
+function famAutoFill(nameId,listId){
+    if(document.getElementById(nameId).value.trim()||getMemberNames(listId).length)return '';
     const ks=famKeys(),k=lsGet('dreidel_my_fam')||(ks.length===1?ks[0]:''),f=k&&famLocal(k);
-    if(!f||!(f.players||[]).length)return '';
-    famFillOnline(f,'joinFamilyName','joinMembers');return f.name;
+    if(f&&(f.players||[]).length){famFillOnline(f,nameId,listId);return f.name}
+    let last=null;try{last=JSON.parse(lsGet('dreidel_last_online')||'null')}catch(e){}
+    if(last&&last.famName&&(last.members||[]).length){
+        document.getElementById(nameId).value=String(last.famName).slice(0,20);const d=document.getElementById(listId);d.innerHTML='';
+        last.members.slice(0,10).forEach(m=>{addMemberInput(listId);const r=d.lastElementChild;r.querySelector('.member-name').value=String(m.name||'').slice(0,20);
+            if(m.fk){r.dataset.fk=m.fk;r.dataset.fpid=m.fpid||''}if(m.avatar||m.level)applyPersona(r,m);try{famRowPhoto(r)}catch(e){}});
+        return last.famName}
+    return '';
 }
+function famAutoJoin(){return famAutoFill('joinFamilyName','joinMembers')}
+function nameAutoFill(id){const i=document.getElementById(id);if(!i||i.value.trim())return;let last=null;try{last=JSON.parse(lsGet('dreidel_last_online')||'null')}catch(e){}
+    if(last&&last.name){i.value=String(last.name).slice(0,20);if(last.avatar||last.level)try{applyPersona(i.parentElement,last)}catch(e){}}}
+function prefillOnline(){try{famAutoFill('hostFamilyName','hostMembers');famAutoFill('joinFamilyName','joinMembers');nameAutoFill('hostName');nameAutoFill('joinName')}catch(e){}}
+// whatever was typed for an online game is kept on this device for next time (family or single player)
+function rememberOnline(o){try{const old=JSON.parse(lsGet('dreidel_last_online')||'{}')||{};lsSet('dreidel_last_online',JSON.stringify(Object.assign(old,o)))}catch(e){}}
 function famRowPhoto(r){const ph=photoOrSilh({fk:r.dataset.fk,fpid:r.dataset.fpid});let im=r.querySelector('.row-photo');
     if(!ph){im&&im.remove();return}if(!im){im=document.createElement('img');im.className='row-photo';im.alt='';r.insertBefore(im,r.querySelector('input'))}im.src=ph}
 
@@ -1743,6 +1755,7 @@ function connectSupabase(){if(!sbClient()){uiAlert('אין חיבור לשרת.'
 
 // ═══════════ MODE / ONLINE TYPE ═══════════
 function selectMode(m){document.querySelectorAll('.mode-card').forEach(c=>c.classList.remove('selected'));document.querySelector(`.mode-card[data-mode="${m}"]`)?.classList.add('selected');MODE=m;document.getElementById('modeSelector').classList.add('collapsed');hide('localSetup');hide('onlineSetup');if(m==='local')show('localSetup');if(m==='online'){show('onlineSetup');if(!sb)connectSupabase()}}
+document.querySelector('.mode-card[data-mode="online"]')?.addEventListener('click',()=>setTimeout(prefillOnline,60));
 function resetMode(){MODE=null;document.getElementById('modeSelector').classList.remove('collapsed');document.querySelectorAll('.mode-card').forEach(c=>c.classList.remove('selected'));hide('localSetup');hide('onlineSetup')}
 
 function setOnlineType(t){
@@ -1751,6 +1764,7 @@ function setOnlineType(t){
     document.getElementById('tabFamily').classList.toggle('active',t==='family');
     toggle('createIndividual',t==='individual');toggle('createFamily',t==='family');
     toggle('joinIndividual',t==='individual');toggle('joinFamily',t==='family');
+    prefillOnline();
 }
 
 // ═══════════ LOCAL ═══════════
@@ -1806,7 +1820,7 @@ function joinRoomCode(r,t){
         if(t==='family')setOnlineType('family');showOnlineTab('join');
         document.getElementById('joinCode').value=r;
         const n=document.getElementById(t==='family'?'joinFamilyName':'joinName');n&&n.focus();
-        const fam=t==='family'?famAutoJoin():'';
+        const fam=t==='family'?famAutoJoin():'';prefillOnline();
         floatText(n||document.body,fam?`👋 הוזמנתם! משפחת ${fam} כבר כאן — לחצו "הצטרף"`:'👋 הוזמנתם! '+(t==='family'?'טענו את המשפחה':'כתבו שם')+' ולחצו "הצטרף"','plus')}catch(e){}
 }
 (function joinFromLink(){const q=new URLSearchParams(location.search),r=(q.get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -1852,9 +1866,10 @@ async function createRoom(){
         MY_FAMILY=MY_ID;
         G.families.push({id:MY_ID,name:famName,color:FAM_COLORS[0]});
         members.forEach((m,i)=>{G.players.push({id:MY_ID+'_'+i,name:cleanName(m.name||m,famName),family:MY_ID,amount:0,alive:true,change:'',avatar:safeAvatar(m.avatar),level:safeLevel(m.level),...famLink(m)})});
+        rememberOnline({famName,members:getMemberNames('hostMembers')});
     }else{
         const name=document.getElementById('hostName').value.trim()||'מארח';
-        MY_FAMILY=null;const pr=readPersona(document.getElementById('hostName').parentElement);
+        MY_FAMILY=null;const pr=readPersona(document.getElementById('hostName').parentElement);rememberOnline({name,avatar:pr.avatar,level:pr.level});
         G.players.push({id:MY_ID,name,family:null,amount:0,alive:true,change:'',avatar:pr.avatar,level:pr.level});
     }
 
@@ -1874,12 +1889,13 @@ async function joinRoom(){
         const famName=document.getElementById('joinFamilyName').value.trim()||'משפחה';
         const members=getMemberNames('joinMembers');
         if(members.length===0)members.push({name:famName,avatar:AVATARS[3],level:2});
-        MY_FAMILY=MY_ID;
+        MY_FAMILY=MY_ID;rememberOnline({famName,members:getMemberNames('joinMembers')});
         payload={id:MY_ID,type:'family',name:famName,members};
     }else{
         const name=document.getElementById('joinName').value.trim()||'שחקן';
         MY_FAMILY=null;
         payload={id:MY_ID,type:'individual',name,...readPersona(document.getElementById('joinName').parentElement)};
+        rememberOnline({name,avatar:payload.avatar,level:payload.level});
     }
 
     hide('onlineLobby');show('waitingRoom');document.getElementById('roomCodeDisplay').textContent=ROOM_CODE;
