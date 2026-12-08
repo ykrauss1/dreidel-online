@@ -394,6 +394,7 @@ body.dancing #danceStopFloat{display:block}
 .pause-corner .pc-q{font-size:1.08rem;font-weight:600}
 .pause-corner .pc-a{margin-top:8px;color:#9fe39a;opacity:0;transition:opacity .6s}
 .pause-corner .pc-a.on{opacity:1}
+.timer-plus{margin-inline-start:8px;font:inherit;font-size:.8rem;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--gold);background:rgba(245,197,66,.15);color:var(--gold);cursor:pointer}.timer-plus:hover{background:rgba(245,197,66,.3)}
 .pause-corner .pc-opts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.pause-corner .pc-opts button{font:inherit;font-size:.92rem;padding:7px 8px;border-radius:10px;border:1px solid rgba(245,197,66,.4);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;text-align:center}
 .pause-corner .pc-opts button:hover:not(:disabled){background:rgba(245,197,66,.22)}.pause-corner .pc-opts button.ok{background:#2f8f45;border-color:#7fe08f}.pause-corner .pc-opts button.no{background:#8f2f3a;border-color:#e07f8a}.pause-corner .pc-opts button:disabled{cursor:default}
 .pause-corner .pc-res{margin-top:8px;font-weight:700;min-height:1.2em}
@@ -947,7 +948,7 @@ body.rm-mg .mg{z-index:99500}
     <div class="game-layout">
         <div class="game-top">
             <div class="pot-box"><div class="pot-pile-wrap"><img class="pot-pile" id="potCoin" src="pile.webp" alt="" draggable="false" onerror="this.onerror=null;this.src='pile.png'"></div><div><div class="pot-label">קופה</div><div class="pot-val" id="potVal">0</div></div></div>
-            <div class="top-side"><div class="turn-box hidden" id="timerBox" title="זמן שנותר">⏰ <strong id="timerVal">--:--</strong></div>
+            <div class="top-side"><div class="turn-box hidden" id="timerBox" title="זמן שנותר">⏰ <strong id="timerVal">--:--</strong><button type="button" class="timer-plus" id="timerPlus" dir="ltr" onclick="extendTime(10)" title="עוד 10 דקות משחק">+10</button></div>
             <div class="turn-box hidden" id="nightBox" title="הנר של הלילה"></div></div>
         </div>
         <div class="game-btns">
@@ -1220,7 +1221,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v217';
+const APP_VERSION='v218';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -1997,6 +1998,7 @@ async function joinChannel(onReady){
 
     channel.on('broadcast',{event:'spin_boost'},({payload})=>{if(payload.from!==MY_ID)boostSpin(true)});
     channel.on('broadcast',{event:'party'},({payload})=>psRemote(payload));
+    channel.on('broadcast',{event:'extend'},({payload})=>{if(payload.from!==MY_ID)extendTime(0,true,payload)});
     channel.on('broadcast',{event:'pause'},({payload})=>{if(payload.from!==MY_ID)setPause(!!payload.on,true,payload)});
     channel.on('broadcast',{event:'finish_now'},({payload})=>{if(payload.from!==MY_ID)finishNow(true)});
     channel.on('broadcast',{event:'live_view'},({payload})=>{if(payload&&payload.from!==MY_ID)liveShow(payload)});
@@ -2135,8 +2137,19 @@ function timerTick(){
     const m=Math.floor(ms/60000),sec=Math.floor(ms/1000)%60;
     document.getElementById('timerVal').textContent=ms>0?`${m}:${String(sec).padStart(2,'0')}`:(G.over?'0:00':'סיבוב אחרון!');
     box.classList.toggle('urgent',ms<60000);
+    const tp=document.getElementById('timerPlus');if(tp)tp.style.display=(MODE==='online'&&!IS_HOST)||G.over?'none':'';
 }
 setInterval(timerTick,1000);
+// ⏰ more time: 10 more minutes (online — whoever opened the room decides, and every home gets it)
+function extendTime(min,remote,p){
+    if(G.over||!G.endsAt)return;
+    if(!remote&&MODE==='online'&&!IS_HOST){uiAlert('רק מי שפתח את החדר יכול להאריך את הזמן — בקשו ממנו 🙂');return}
+    if(remote&&p&&p.endsAt){min=Math.round((p.endsAt-G.endsAt)/60000);G.endsAt=p.endsAt}
+    else G.endsAt=Math.max(G.endsAt,G.pausedAt||Date.now())+min*60000;
+    timerTick();
+    if(!remote){if(MODE==='online')rtcSend('extend',{endsAt:G.endsAt});addLog(`⏰ הארכה — עוד ${min} דקות משחק!`)}
+    floatText(document.getElementById('timerBox')||document.body,`⏰ +${min} דקות`,'plus');
+}
 
 // ═══════════ SETTINGS PERSISTENCE ═══════════
 const SETTINGS_KEY='dreidel_settings';
