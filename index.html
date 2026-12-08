@@ -990,6 +990,7 @@ body.rm-mg .mg{z-index:99500}
                     <button data-m="drum">🥁 תיפוף</button>
                     <button data-m="race">⚡ מירוץ לחצנים</button>
                     <button data-m="coins">🪙 תפיסת מטבעות</button>
+                    <button data-m="maze">🔨 המכבי במבוך</button>
                     <button data-m="candles">🕯️ הדלקת נרות</button>
                     <button data-m="nights">🕎 נרות הלילה</button>
                     <button type="button" class="ask-btn" id="askBtn" onclick="askTriviaNow()" title="שאלת חנוכה לשחקן שבתור — עכשיו">❓ שאלה עכשיו</button>
@@ -1222,7 +1223,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v220';
+const APP_VERSION='v221';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -2734,7 +2735,7 @@ function spinFromInput(power,how,extra){
     NEXT_EXTRA=Object.assign({power:spinPower},extra||{});
     if(how==='hold'&&spinPower>0.93)NEXT_EXTRA.skill='bull';
     const pm=document.getElementById('powerMeter');pm.classList.remove('hidden');
-    document.getElementById('powerClicks').textContent={taps:'● ● ●',hold:'🎯',flick:'👋',circle:'🌀',shake:'📳',clap:'👏👏👏',sing:'🎤',wheel:'🖱️',letter:'✍️',drum:'🥁',race:'⚡',coins:'🪙',candles:'🕯️',nights:'🕎'}[how]||'';
+    document.getElementById('powerClicks').textContent={taps:'● ● ●',hold:'🎯',flick:'👋',circle:'🌀',shake:'📳',clap:'👏👏👏',sing:'🎤',wheel:'🖱️',letter:'✍️',drum:'🥁',race:'⚡',coins:'🪙',maze:'🔨',candles:'🕯️',nights:'🕎'}[how]||'';
     document.getElementById('powerFill').style.width=Math.round(spinPower*100)+'%';
     const bull=how==='hold'&&spinPower>0.93;
     document.getElementById('powerLabel').textContent=bull?'🎯 בול בשיא!':spinPower>0.75?'💥 חזק מאוד!':spinPower>0.4?'👍 בינוני':'😴 עייף...';
@@ -2831,7 +2832,7 @@ document.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){if(pressA
 //   hold   — hold "סובב" (or space), a meter swings, release at the top
 //   shake  — shake the phone
 var IS_TOUCH=!!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches);
-const SPIN_MODES=['circle','wheel','flick','taps','hold','clap','sing','shake','letter','drum','race','coins','candles','nights'];
+const SPIN_MODES=['circle','wheel','flick','taps','hold','clap','sing','shake','letter','drum','race','coins','maze','candles','nights'];
 function spinMode(){let m=lsGet('dreidel_spinmode')||'circle';if(m==='wheel'&&IS_TOUCH)m='circle';return SPIN_MODES.includes(m)?m:'circle'}
 const PROMPTS={
     circle:()=>CIRCLE.armed?(IS_TOUCH?G2('🌀 עכשיו סובב את האצבע במעגלים, בכל מקום על המסך... ועזוב!','🌀 עכשיו סובבי את האצבע במעגלים, בכל מקום על המסך... ועזבי!')
@@ -2849,6 +2850,7 @@ const PROMPTS={
     drum:()=>G2('🥁 לחץ "התחל!" ותופף בקצב','🥁 לחצי "התחילי!" ותופפי בקצב'),
     race:()=>G2('⚡ לחץ "התחל!" — ואז שמאלי, ימני, שמאלי, ימני… מהר!','⚡ לחצי "התחילי!" — ואז שמאלי, ימני, שמאלי, ימני… מהר!'),
     coins:()=>G2('🪙 לחץ "התחל!" ותפוס כמה שיותר מטבעות','🪙 לחצי "התחילי!" ותפסי כמה שיותר מטבעות'),
+    maze:()=>G2('🔨 לחץ "התחל!" — המכבי אוסף טיפות שמן ובורח מהיוונים (חיצים / החלקה)','🔨 לחצי "התחילי!" — המכבי אוסף טיפות שמן ובורח מהיוונים (חיצים / החלקה)'),
     candles:()=>G2('🕯️ לחץ "התחל!" והדלק את כל הנרות משמאל לימין — והשמש בסוף. מהר = סיבוב חזק','🕯️ לחצי "התחילי!" והדליקי את כל הנרות משמאל לימין — והשמש בסוף. מהר = סיבוב חזק'),
     nights:()=>G2('🕎 חידה: לחץ "התחל!" והדלק את חנוכיית השמן כמו בלילה של היום — הבזיכים הנכונים, בסדר הנכון. בזך לא נכון יאדים','🕎 חידה: לחצי "התחילי!" והדליקי את חנוכיית השמן כמו בלילה של היום — הבזיכים הנכונים, בסדר הנכון. בזך לא נכון יאדים'),
     clap:()=>MIC.on?G2('👏 מחא כפיים — כל עוד מוחאים הוא מסתובב!','👏 מחאי כפיים — כל עוד מוחאים הוא מסתובב!'):'👏 לחיצה כאן מפעילה את המיקרופון',
@@ -2906,9 +2908,9 @@ document.getElementById('spinModes').addEventListener('click',e=>{
 setInterval(refreshSpinUI,500); // cheap safety net (turn changes online, modal closes, …)
 // ═══════════ 🎮 mouse mini-games — the score is the strength of the spin ═══════════
 // Made for a big family round one big screen: everything is done with the mouse (or a finger), passed from hand to hand.
-var MG_MODES=['letter','drum','race','coins','candles','nights'];
+var MG_MODES=['letter','drum','race','coins','maze','candles','nights'];
 var MG={open:false,mode:'',timers:[],raf:0};
-const MG_TITLES={letter:'✍️ ציור',drum:'🥁 תיפוף בקצב',race:'⚡ מירוץ לחצנים',coins:'🪙 תפיסת מטבעות',candles:'🕯️ הדלקת נרות',nights:'🕎 נרות הלילה'};
+const MG_TITLES={letter:'✍️ ציור',drum:'🥁 תיפוף בקצב',race:'⚡ מירוץ לחצנים',coins:'🪙 תפיסת מטבעות',maze:'🔨 המכבי במבוך',candles:'🕯️ הדלקת נרות',nights:'🕎 נרות הלילה'};
 // the player's age group (1 little · 2 child · 3 grown-up) tunes every mini-game: easier for the little ones, harder for grown-ups
 function mgAge(){return playerLevel(G.players[G.currentTurn])}
 function byAge(little,child,grown){const a=mgAge();return a===1?little:a===3?grown:child}
@@ -2932,7 +2934,7 @@ function mgStart(mode){
     mgEl('mgScore').textContent='';mgEl('mgFoot').textContent='';mgBar(1);
     const area=mgEl('mgArea');area.innerHTML='';area.className='mg-area mga-'+mode;
     o.classList.add('show');refreshSpinUI();
-    ({letter:mgLetter,drum:mgDrum,race:mgRace,coins:mgCoins,candles:a=>mgCandles(a,false),nights:a=>mgCandles(a,true)})[mode](area);
+    ({letter:mgLetter,drum:mgDrum,race:mgRace,coins:mgCoins,maze:mgMaze,candles:a=>mgCandles(a,false),nights:a=>mgCandles(a,true)})[mode](area);
 }
 function mgCancel(){if(!MG.open)return;mgClear();if(MG.onClose){MG.onClose();MG.onClose=null}MG.open=false;mgEl('mg').classList.remove('show');resetSpinUI();refreshSpinUI()}
 // the game ended: show how it went for a moment, then the dreidel flies with that strength
@@ -2982,6 +2984,68 @@ function mgCoins(area){
         };spawn();
         mgTimed(DUR,null,()=>mgFinish(Math.max(.15,Math.min(1,caught/NEED)),`🪙 ${caught} מטבעות!`,caught>0));
     });
+}
+
+// ── 🔨 the Maccabee in the maze (a tiny Pac-Man): collect drops of oil and jugs, run from the Greek soldiers — 15 seconds ──
+//    arrows on the keyboard, or swipe / tap toward where to go
+function mgMaze(area){
+    const MAP=['#############','#o....#....o#','#.##.....##.#','#.#..###..#.#','#...........#','#.#..###..#.#','#.##.....##.#','#o....#....o#','#############'];
+    const R=MAP.length,C=MAP[0].length,DUR=15000,NEED=byAge(14,22,30),GN=byAge(1,2,3),PSTEP=byAge(150,135,120),GSTEP=byAge(330,250,200);
+    const cv=document.createElement('canvas');cv.className='mg-maze';area.appendChild(cv);
+    const W=area.clientWidth,H=area.clientHeight,cs=Math.floor(Math.min((W-10)/C,(H-10)/R)),ox=Math.floor((W-cs*C)/2),oy=Math.floor((H-cs*R)/2);
+    const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.cssText=`position:absolute;inset:0;width:${W}px;height:${H}px`;
+    const g=cv.getContext('2d');g.scale(dpr,dpr);
+    const wall=(r,c)=>MAP[r]&&MAP[r][c]==='#';
+    const dots=new Map();MAP.forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='.'||ch==='o')dots.set(r*C+c,ch==='o'?3:1)}));
+    const P={r:4,c:6,pr:4,pc:6,d:[0,0],want:[0,0],t:0,safe:0};dots.delete(4*C+6);
+    const starts=[[1,1],[1,11],[7,1],[7,11]].sort(()=>Math.random()-.5);
+    const Gs=Array.from({length:GN},(_,i)=>({r:starts[i][0],c:starts[i][1],pr:starts[i][0],pc:starts[i][1],d:[0,0],t:0}));
+    let oil=0,lost=0,t0=0,last=0,running=false,hitT=0;
+    mgEl('mgFoot').textContent=IS_TOUCH?G2('החלק את האצבע לכיוון — או הקש לאן ללכת','החליקי את האצבע לכיוון — או הקישי לאן ללכת'):G2('חיצים במקלדת — או לחץ לאן ללכת','חיצים במקלדת — או לחצי לאן ללכת');
+    const setWant=(dr,dc)=>{P.want=[dr,dc]};
+    const key=e=>{const m={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key];if(m){e.preventDefault();setWant(...m)}};
+    let sx=0,sy=0;
+    const pd=e=>{e.preventDefault();sx=e.clientX;sy=e.clientY};
+    const pu=e=>{const dx=e.clientX-sx,dy=e.clientY-sy;
+        if(Math.hypot(dx,dy)>25){Math.abs(dx)>Math.abs(dy)?setWant(0,dx>0?1:-1):setWant(dy>0?1:-1,0);return}
+        const b=cv.getBoundingClientRect(),x=(e.clientX-b.left-ox)/cs-(P.c+.5),y=(e.clientY-b.top-oy)/cs-(P.r+.5);   // a tap: toward it
+        Math.abs(x)>Math.abs(y)?setWant(0,x>0?1:-1):setWant(y>0?1:-1,0)};
+    addEventListener('keydown',key);cv.addEventListener('pointerdown',pd);cv.addEventListener('pointerup',pu);
+    MG.off=()=>{removeEventListener('keydown',key)};
+    const step=(o,dr,dc)=>{if(!wall(o.r+dr,o.c+dc)){o.pr=o.r;o.pc=o.c;o.r+=dr;o.c+=dc;return true}o.pr=o.r;o.pc=o.c;return false};
+    const ghostDir=gq=>{                                   // mostly toward the Maccabee, sometimes a wrong turn; never straight back if it can help it
+        const opts=[[-1,0],[1,0],[0,-1],[0,1]].filter(([a,b])=>!wall(gq.r+a,gq.c+b));
+        const fwd=opts.filter(([a,b])=>!(a===-gq.d[0]&&b===-gq.d[1]));const pool=fwd.length?fwd:opts;
+        if(Math.random()<byAge(.45,.3,.18))return pool[Math.floor(Math.random()*pool.length)];
+        return pool.sort((x,y)=>Math.hypot(gq.r+x[0]-P.r,gq.c+x[1]-P.c)-Math.hypot(gq.r+y[0]-P.r,gq.c+y[1]-P.c))[0]};
+    const emoji=(ch,x,y,sz)=>{g.font=`${sz}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(ch,x,y)};
+    const draw=now=>{
+        g.clearRect(0,0,W,H);
+        for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(wall(r,c)){g.fillStyle='#3a2a6b';g.fillRect(ox+c*cs+1,oy+r*cs+1,cs-2,cs-2);g.strokeStyle='#8a6ad8';g.lineWidth=1.5;g.strokeRect(ox+c*cs+2,oy+r*cs+2,cs-4,cs-4)}
+        dots.forEach((v,k)=>{const r=Math.floor(k/C),c=k%C,x=ox+(c+.5)*cs,y=oy+(r+.5)*cs;
+            if(v===3)emoji('🏺',x,y,cs*.62);else{g.fillStyle='#f5c542';g.beginPath();g.arc(x,y,cs*.11,0,7);g.fill()}});
+        const lerp=(o,step)=>{const f=Math.min(1,(now-o.t)/step);return[ox+(o.pc+(o.c-o.pc)*f+.5)*cs,oy+(o.pr+(o.r-o.pr)*f+.5)*cs]};
+        Gs.forEach(gq=>{const[x,y]=lerp(gq,GSTEP);emoji('🪖',x,y,cs*.7)});
+        const[x,y]=lerp(P,PSTEP);g.globalAlpha=now<P.safe?.5+.5*Math.sin(now/60):1;emoji('🔨',x,y,cs*.72);g.globalAlpha=1;
+    };
+    const tick=()=>{
+        if(MG.done)return;const now=performance.now();
+        if(running&&now-P.t>=PSTEP){P.t=now;
+            if((P.want[0]||P.want[1])&&!wall(P.r+P.want[0],P.c+P.want[1]))P.d=P.want.slice();
+            step(P,P.d[0],P.d[1]);
+            const k=P.r*C+P.c;if(dots.has(k)){const v=dots.get(k);dots.delete(k);oil+=v;playCoinSound();mgEl('mgScore').textContent='🫒 '+oil;
+                if(!dots.size)mgLater(()=>{if(!MG.done)end()},200)}}
+        if(running)Gs.forEach(gq=>{if(now-gq.t>=GSTEP){gq.t=now;gq.d=ghostDir(gq);step(gq,gq.d[0],gq.d[1])}});
+        if(running&&now>P.safe&&Gs.some(gq=>(gq.r===P.r&&gq.c===P.c)||(gq.r===P.pr&&gq.c===P.pc&&gq.pr===P.r&&gq.pc===P.c))){   // caught: a little oil spills, back to the middle
+            P.safe=now+1500;const sp=Math.min(oil,3);oil-=sp;lost+=sp;mgEl('mgScore').textContent='🫒 '+oil;playSfx(pick(SFX.click),{vol:.5,rate:.6});
+            P.r=P.pr=4;P.c=P.pc=6;P.d=[0,0];P.want=[0,0]}
+        draw(now);MG.raf2=requestAnimationFrame(tick)};
+    const end=()=>{if(MG.done)return;running=false;cancelAnimationFrame(MG.raf2);
+        mgFinish(Math.max(.15,Math.min(1,oil/NEED)),!dots.size?`🔨 כל השמן נאסף! 🫒 ${oil}`:`🔨 ${oil} טיפות שמן!`,oil>0)};
+    draw(performance.now());
+    mgCountIn(area,'🔨 המכבי במבוך',()=>{running=true;t0=performance.now();P.t=t0;Gs.forEach(q=>q.t=t0+600);mgEl('mgScore').textContent='🫒 0';tick();
+        mgTimed(DUR,null,end)});
+    const oldOff=MG.off;MG.off=()=>{oldOff&&oldOff();cancelAnimationFrame(MG.raf2);cv.removeEventListener('pointerdown',pd);cv.removeEventListener('pointerup',pu)};
 }
 
 // ── ⚡ button race: left button, right button, left, right… as fast as you can for 4 seconds ──
@@ -3210,7 +3274,7 @@ function mgLetter(area){
 
 // ── which ways to spin are shown (per device, in the settings) ──
 const MODE_NAMES={circle:'🌀 סיבוב בעכבר / באצבע',wheel:'🖱️ גלגלת העכבר',flick:'✊ זריקה',taps:'👆 3 לחיצות',hold:'🎯 החזק ושחרר',clap:'👏 מחיאות כפיים',sing:'🎤 שירה',shake:'📳 נענוע (טלפון)',
-    letter:'✍️ ציור',drum:'🥁 תיפוף בקצב',race:'⚡ מירוץ לחצנים',coins:'🪙 תפיסת מטבעות',candles:'🕯️ הדלקת נרות',nights:'🕎 נרות הלילה (חידה)'};
+    letter:'✍️ ציור',drum:'🥁 תיפוף בקצב',race:'⚡ מירוץ לחצנים',coins:'🪙 תפיסת מטבעות',maze:'🔨 המכבי במבוך',candles:'🕯️ הדלקת נרות',nights:'🕎 נרות הלילה (חידה)'};
 function modesOff(){try{return JSON.parse(lsGet('dreidel_modes_off')||'[]')}catch(e){return []}}
 function applyModeVisibility(){
     const off=modesOff();
@@ -6406,8 +6470,8 @@ setInterval(()=>{
     const cp=G.players[G.currentTurn],mine=cp&&(cp.id===MY_ID||(MY_FAMILY&&cp.family===MY_FAMILY));if(!mine)return;
     const mg=document.getElementById('mg'),mgOn=!!(mg&&mg.classList.contains('show')),pm=document.getElementById('powerMeter'),pmOn=!!(pm&&!pm.classList.contains('hidden'));
     let html='',small=false;const now=performance.now();
-    if(mgOn){const box=mg.querySelector('.mg-box');if(box){const c=box.cloneNode(true),cv=document.getElementById('mgCv');
-        if(cv){if(now-LIVE.imgT>700){LIVE.imgT=now;try{const t=document.createElement('canvas'),k=Math.min(1,360/Math.max(1,cv.width));t.width=Math.round(cv.width*k);t.height=Math.round(cv.height*k);
+    if(mgOn){const box=mg.querySelector('.mg-box');if(box){const c=box.cloneNode(true),cv=box.querySelector('canvas');
+        if(cv){if(now-LIVE.imgT>(MG.mode==='maze'?300:700)){LIVE.imgT=now;try{const t=document.createElement('canvas'),k=Math.min(1,360/Math.max(1,cv.width));t.width=Math.round(cv.width*k);t.height=Math.round(cv.height*k);
                 const g=t.getContext('2d');g.fillStyle='#10163a';g.fillRect(0,0,t.width,t.height);g.drawImage(cv,0,0,t.width,t.height);LIVE.img=t.toDataURL('image/jpeg',.6)}catch(e){LIVE.img=''}}
             const cc=c.querySelector('canvas');if(cc){const im=document.createElement('img');im.src=LIVE.img;im.style.cssText='width:100%;height:100%;object-fit:contain';cc.replaceWith(im)}}
         html=c.outerHTML}}
