@@ -1162,6 +1162,7 @@ body.rm-mg .mg{z-index:99500}
   <div class="settings-row"><label>מינ׳</label><input type="range" id="spinMin" min="0.5" max="3" step="0.5" value="1.5" oninput="document.getElementById('spinMinVal').textContent=this.value+'s'"><span class="val-label" id="spinMinVal">1.5s</span></div>
   <div class="settings-row"><label>מקס׳</label><input type="range" id="spinMax" min="2"   max="10" step="0.5" value="5"   oninput="document.getElementById('spinMaxVal').textContent=this.value+'s'"><span class="val-label" id="spinMaxVal">5s</span></div>
     <label class="sound-toggle"><input type="checkbox" id="clapBoostOn" checked> 👏 מחיאות כפיים מאריכות את הסיבוב (כשהמיקרופון פעיל)</label>
+    <label class="sound-toggle"><input type="checkbox" id="skillLuckOn" checked> 🎯 הצלחה במשחקון משפרת את הסיכוי לג׳ ולה׳ (קצת — עדיין סביבון)</label>
   </div></details>
   <details class="sp-sec"><summary>✡️ האות הרביעית (פ / ש)</summary>
   <div class="settings-row"><select id="fourthLetter" class="input" style="padding:5px 8px;font-size:.8rem" onchange="applyFourthLetter()"><option value="פ">פ — נס גדול היה פה (ארץ ישראל)</option><option value="ש">ש — נס גדול היה שם (חוץ לארץ)</option></select></div>
@@ -1221,7 +1222,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v219';
+const APP_VERSION='v220';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -2169,8 +2170,8 @@ function extendTime(min,remote,p){
 
 // ═══════════ SETTINGS PERSISTENCE ═══════════
 const SETTINGS_KEY='dreidel_settings';
-const SETTING_IDS=['colNun','colGimel','colHeh','colPeh','spinMin','spinMax','soundOn','fourthLetter','narratorOn','narratorLang','triviaOn','nudgeOn','nudgeAfter','nudgeShow','nudgeTimes','nudgeLines','clapBoostOn','localStartAmt','onlineStartAmt','localTime','onlineTime','localNumPlayers','hostName','joinName','hostFamilyName','joinFamilyName'];
-const RULE_IDS=['spinMin','spinMax','triviaOn','clapBoostOn','nudgeOn','nudgeAfter','nudgeShow','nudgeTimes','nudgeLines'];
+const SETTING_IDS=['colNun','colGimel','colHeh','colPeh','spinMin','spinMax','soundOn','fourthLetter','narratorOn','narratorLang','triviaOn','nudgeOn','nudgeAfter','nudgeShow','nudgeTimes','nudgeLines','clapBoostOn','skillLuckOn','localStartAmt','onlineStartAmt','localTime','onlineTime','localNumPlayers','hostName','joinName','hostFamilyName','joinFamilyName'];
+const RULE_IDS=['spinMin','spinMax','triviaOn','clapBoostOn','skillLuckOn','nudgeOn','nudgeAfter','nudgeShow','nudgeTimes','nudgeLines'];
 function currentRules(){const o={};RULE_IDS.forEach(id=>{const el=document.getElementById(id);if(el)o[id]=el.type==='checkbox'?el.checked:el.value});return o}
 function isRemoteGuest(){return MODE==='online'&&!IS_HOST}
 // a game rule: online guests use the host's rules; everybody else uses this device's settings
@@ -4506,7 +4507,13 @@ function doSpin(){
     if(spinning||G.over)return;
     if(window._idleTurn)window._idleTurn(false);
     resetDreidel();
-    const letter=LETTERS[Math.floor(Math.random()*4)];
+    // 🎯 a mini-game well played tilts the luck a little (it is still a dreidel): great play → ג and ה more likely, פ less;
+    //    a poor one the other way. Without a mini-game — plain luck, a quarter each.
+    const sk=NEXT_EXTRA&&NEXT_EXTRA.mgText&&ruleVal('skillLuckOn')!==false?Math.max(-1,Math.min(1,(NEXT_EXTRA.power-.5)*2)):0;
+    const W=[.25-.04*sk,.25+.08*sk,.25+.06*sk,.25-.10*sk];                       // נ ג ה פ
+    let rr=Math.random(),li=0;while(li<3&&rr>=W[li]){rr-=W[li];li++}
+    const letter=LETTERS[li];
+    if(sk>=.5)floatText(document.querySelector('.dreidel-wrap')||document.body,'🎯 שיחקת מעולה — הסיכוי לג׳ עלה!','plus');
     spinning=true;
     document.getElementById('spinBtn').disabled=true;
     G.players.forEach(p=>p.change='');
