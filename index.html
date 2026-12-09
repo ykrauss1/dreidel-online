@@ -350,6 +350,7 @@ button,.mode-card,.tab-btn{touch-action:manipulation;-webkit-tap-highlight-color
 .dance-fig.on{opacity:1}
 .fig-over{filter:none;transition:none!important}
 .duo-fig{z-index:7;transition:opacity .35s}
+.band-fig{z-index:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)) brightness(.92)}
 .jug-it{position:absolute;bottom:0;left:50%;z-index:8;opacity:0;pointer-events:none;line-height:1;width:auto;transition:opacity .25s;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}.jug-it.on{opacity:1}
 .duo-img{height:100%;width:auto;display:block}
 /* on the kippah: a little flag and a lit candle (they take turns; on the way out the candle goes out in a puff of smoke) */
@@ -1197,6 +1198,7 @@ body.rm-mg .mg{z-index:99500}
     <label class="sound-toggle"><input type="checkbox" data-dw="guy" checked> 🕺 החסיד הרקדן</label>
     <label class="sound-toggle"><input type="checkbox" data-dw="kids" checked> 👦👧 הילדים</label>
     <label class="sound-toggle"><input type="checkbox" data-dw="old" checked> 👴👵 סבא וסבתא</label>
+    <label class="sound-toggle"><input type="checkbox" data-dw="band" checked> 🎻 להקת הכליזמר (מנגנים ברקע)</label>
     <label class="sound-toggle"><input type="checkbox" data-dw="duo" checked> 🤹 הליצנים (הגבוה והנמוך)</label>
   </div>
   </details>
@@ -1271,7 +1273,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v227';
+const APP_VERSION='v228';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4302,7 +4304,29 @@ document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closes
     DANCERS_OFF=o;try{localStorage.setItem('dreidel_dancers_off',JSON.stringify(o))}catch(e){}});
 setTimeout(dancersUI,0);
 const DUOS={tall:{h:265},short:{h:183}};
-let DUO_FORCE=null,TWIRL_FORCE=false;                                       // (for trying a number: 'juggle' / 'ride' / 'side')
+let DUO_FORCE=null,TWIRL_FORCE=false;
+// 🎻🎷🎺 the klezmer band: three players at the back, in time with the song —
+//    the fiddler's bow goes back and forth on every beat (and flies up at the end of a phrase), the clarinet's bell rises every other bar,
+//    the trumpet goes up to the sky for the high notes
+const BAND=[{k:'violin',fr:['a','b','c'],h:205,x:.77,z:3},{k:'clar',fr:['a','b'],h:196,x:.85,z:2},{k:'trp',fr:['a','b'],h:186,x:.95,z:1}];   // (at the right edge of the stage, by the menorah: the fiddler in front)
+BAND.forEach(b=>{b.img={};b.fr.forEach(f=>{const im=new Image();im.src='klez_'+b.k+'_'+f+'.webp';b.img[f]=im})});
+function bandDraw(show,n,ph,sc,W2,two){
+    const wrap=document.querySelector('.dreidel-wrap');if(!wrap)return;
+    let avail=0;if(show){const r=wrap.getBoundingClientRect();avail=innerWidth-(r.left+r.width/2)}
+    for(const b of BAND){
+        if(!b.el){if(!show)continue;b.el=document.createElement('img');b.el.className='dance-fig band-fig';b.el.alt='';b.el.src=b.img[b.fr[0]].src;wrap.appendChild(b.el)}
+        if(b.el.classList.contains('on')!==show)b.el.classList.toggle('on',show);if(!show)continue;
+        const H=b.h*sc,b16=((n%16)+16)%16,b4=((n%4)+4)%4,b8=((n%8)+8)%8;let f='a',y=-H*.02*Math.sin(ph*Math.PI),rot=0;
+        if(b.k==='violin'){f=b16===15?'c':n%2?'b':'a';rot=(n%2?-3:3)*Math.sin(ph*Math.PI);if(f==='c')y=-H*.1*Math.sin(ph*Math.PI)}         // a bow stroke on every beat
+        else if(b.k==='clar'){f=b4>=2?'b':'a';rot=(f==='b'?-4:2)*Math.sin(two*Math.PI);y=-H*(f==='b'?.04:.02)*Math.sin(ph*Math.PI)}   // the bell up for two beats of every four
+        else{f=b8>=6?'b':'a';rot=f==='b'?-3:2*Math.sin(two*2*Math.PI);y=-H*(f==='b'?.05:.025)*Math.abs(Math.sin(ph*Math.PI))}     // up to the sky at the end of every 8
+        if(b.f!==f){b.f=f;b.el.src=b.img[f].src}
+        b.el.style.height=H.toFixed(1)+'px';
+        const x=avail*b.x-H*.2,lift=-H*.06*(3-b.z);                                                                                     // (the further back, a little higher on the floor)
+        b.el.style.zIndex=b.z;
+        b.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${(y+lift).toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
+    }
+}                                       // (for trying a number: 'juggle' / 'ride' / 'side')
 function juggleDraw(T,D,n,ph){
     const wrap=document.querySelector('.dreidel-wrap');if(!wrap)return;
     let its=juggleDraw.its;if(!its||!its[0].isConnected){its=juggleDraw.its=[];
@@ -4342,7 +4366,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         for(const [k,f] of Object.entries(F)){f.el=f.el||document.getElementById(f.id);if(!f.el)continue;
             if(f.el.classList.contains('on')!==show[k])f.el.classList.toggle('on',show[k]);any=any||show[k]}
         if(!any)document.querySelectorAll('.fig-over').forEach(e=>{if(e.classList.contains('on'))e.classList.remove('on');e.style.opacity=0});   // (tzitzit, tie, payot, necklace, smile leave with their dancer)
-        if(!any&&!(on&&!DANCERS_OFF.includes('duo'))){document.querySelectorAll('.duo-fig.on').forEach(e=>e.classList.remove('on'));DUOS.start=null;return}   // (the guest pair leaves with everyone)
+        if(!any&&!(on&&!DANCERS_OFF.includes('duo'))){document.querySelectorAll('.duo-fig.on').forEach(e=>e.classList.remove('on'));DUOS.start=null;bandDraw(false);return}   // (the guest pair leaves with everyone)
         // the beat: from the song (or a steady one)
         const mb=musicBeat(),per=mb?mb.period:545;let ph;
         if(mb){if(lastNext&&mb.next>lastNext+per*.5)n++;lastNext=mb.next;ph=Math.max(0,Math.min(1,1-(mb.next-now)/per))}
@@ -4517,6 +4541,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
             f.jx=x;f.jy=y;f.jH=H;f.jw=H*(f.img.open.naturalWidth||400)/(f.img.open.naturalHeight||450);
          }
          juggleDraw(routine==='juggle'&&act?T:-1,D,n,ph);}
+        bandDraw(on&&!mobile&&!DANCERS_OFF.includes('band'),n,ph,sc,W2,two);
     }
     requestAnimationFrame(loop);
 })();
