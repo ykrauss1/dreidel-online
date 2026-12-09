@@ -1276,7 +1276,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v231';
+const APP_VERSION='v232';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4497,14 +4497,14 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
             else if(routine==='juggle'&&T<20){                                                     // 🤹 to their places, arms open — and juggling on the beat
                 x=lerp(home,apart,ease((T-6)/1.5));pose='open';sx=tall?1:-1;
                 const bow=T>=18.4;y=bow?0:-H*.025*Math.sin(ph*Math.PI);rot=bow?(tall?-1:1)*12*Math.sin(Math.min(1,(T-18.4)/1.6)*Math.PI):(tall?2:-2)*Math.sin(two*2*Math.PI)}
-            else if(routine==='ride'&&T<20){                                                       // 🏇 up on the shoulders, a ride together, and a flip down
-                const Ht=D.tall.h*sc,Hs=D.short.h*sc,tx=-Ht*.22*1.0,ride=-(Ht*.6-Hs*.3);
+            else if(routine==='ride'&&T<20){                                                       // 🤸 up — standing on the tall one's shoulders, balancing, and a flip down
+                const Ht=D.tall.h*sc,Hs=D.short.h*sc,tx=-Ht*.22*1.0,ride=-Ht*.68;
                 if(tall){x=T<16?home:lerp(home,apart,ease((T-16)/2));pose=T>=9&&T<16?(n%2?'step':'open'):'open';sx=n%4<2?1:-1;
-                    y=T>=9&&T<16?-H*.035*Math.sin(ph*Math.PI):0;rot=T>=9&&T<16?3*Math.sin(two*2*Math.PI):0}
+                    y=T>=9&&T<16?-H*.035*Math.sin(ph*Math.PI):0;rot=T>=9&&T<16?-2*Math.sin(two*Math.PI):0}
                 else if(T<8){x=lerp(home,tx,ease((T-6)/2));sx=-1;y=-H*.03*Math.abs(Math.sin(ph*Math.PI))}
                 else if(T<9){const q=T-8;x=tx;pose='bump';sx=-1;y=lerp(0,ride,ease(q))-H*.35*Math.sin(q*Math.PI)}
-                else if(T<16){x=tx;pose=Math.floor((n-1)/2)%2?'bump':'open';sx=Math.floor(n/2)%2?1:-1;
-                    y=ride-D.tall.h*sc*.035*Math.sin(ph*Math.PI)-H*.03*Math.sin(ph*Math.PI);rot=3*Math.sin(two*2*Math.PI)}
+                else if(T<16){x=tx+Ht*.012*Math.sin(two*Math.PI);pose='open';sx=Math.floor(n/4)%2?1:-1;                        // arms out, balancing
+                    y=ride-D.tall.h*sc*.035*Math.sin(ph*Math.PI);rot=5*Math.sin(two*Math.PI)}
                 else if(T<17.2){const q=(T-16)/1.2;x=lerp(tx,apart,q);pose='bump';sx=1;y=lerp(ride,0,q)-H*.5*Math.sin(q*Math.PI);rot=360*ease(q)}   // a flip down!
                 else{x=apart;pose='open';y=-H*.05*Math.abs(Math.sin(T*Math.PI*2))}
                 f.el.style.zIndex=!tall&&T>=8.3&&T<16.3?'6':''}
