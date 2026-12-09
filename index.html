@@ -273,6 +273,27 @@ body:has(#gameScreen:not(.hidden)) .header{display:none}
 .power-clicks{font-size:1rem;letter-spacing:6px;color:var(--gold)}
 /* Settings */
 .settings-toggle{position:fixed;bottom:18px;left:18px;z-index:200;background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.2rem;box-shadow:0 4px 16px rgba(0,0,0,.4);transition:all .2s}
+.help-toggle{position:fixed;bottom:70px;left:18px;z-index:200;background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.15rem;box-shadow:0 4px 16px rgba(0,0,0,.4);color:var(--gold);font-weight:900}
+.help-toggle:hover{border-color:var(--gold-dim)}
+.help-modal{position:fixed;inset:0;z-index:3000;background:rgba(5,7,20,.72);display:none;align-items:center;justify-content:center;padding:12px}
+.help-modal.show{display:flex}
+.help-box{width:min(960px,100%);height:min(88vh,720px);background:linear-gradient(180deg,#161d44,#0e1230);border:2px solid var(--gold);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 50px rgba(0,0,0,.6);color:var(--text)}
+.help-head{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--border);font-size:1.2rem;color:var(--gold)}
+.help-x{background:none;border:1px solid var(--border);color:var(--text);border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:1rem}
+.help-main{flex:1;display:flex;min-height:0}
+.help-nav{flex:0 0 220px;display:flex;flex-direction:column;gap:4px;padding:10px;border-inline-end:1px solid var(--border);overflow:auto}
+.help-nav button{text-align:right;background:rgba(255,255,255,.04);border:1px solid transparent;color:var(--text);border-radius:10px;padding:9px 10px;cursor:pointer;font-size:.95rem;font-family:inherit}
+.help-nav button:hover{background:rgba(255,255,255,.08)}.help-nav button.on{background:rgba(245,200,66,.15);border-color:var(--gold);color:#fff}
+.help-body{flex:1;overflow:auto;padding:14px 22px 22px;font-size:1rem;line-height:1.65}
+.help-body h3{margin:0 0 10px;color:var(--gold);font-family:'Secular One',sans-serif;font-size:1.5rem}
+.help-body h4{margin:14px 0 4px;color:#fff}.help-body ol,.help-body ul{padding-inline-start:22px;margin:6px 0}.help-body li{margin-bottom:4px}
+.hp-letters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.hp-letters>div{background:rgba(255,255,255,.05);border-radius:12px;padding:10px 12px;line-height:1.5}
+.hp-l{float:right;margin-inline-end:10px;width:46px;height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.9rem;font-weight:900;color:#fff;font-family:'Secular One',sans-serif}
+.hp-tip{background:rgba(245,200,66,.1);border-inline-start:3px solid var(--gold);padding:8px 12px;border-radius:8px}
+.hp-tbl{width:100%;border-collapse:collapse;margin:8px 0}.hp-tbl td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}.hp-tbl td:first-child{white-space:nowrap;font-weight:700;color:#fff}
+.hp-mg{background:rgba(255,255,255,.04);border-radius:10px;padding:6px 12px;margin:6px 0}.hp-mg summary{cursor:pointer;font-weight:700;color:#fff}.hp-mg p{margin:6px 0}
+@media (max-width:700px){.help-main{flex-direction:column}.help-nav{flex:0 0 auto;flex-direction:row;overflow-x:auto;border-inline-end:none;border-bottom:1px solid var(--border)}.help-nav button{white-space:nowrap}.hp-letters{grid-template-columns:1fr}.help-body{padding:12px 14px}}
 .settings-toggle:hover{border-color:var(--gold-dim);transform:rotate(30deg)}
 .settings-panel{position:fixed;bottom:72px;left:18px;z-index:200;background:var(--bg-card);border:1px solid var(--border-l);border-radius:var(--r);padding:16px;width:290px;box-shadow:0 8px 32px rgba(0,0,0,.6);animation:slideUp .2s ease-out}
 @keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
@@ -853,7 +874,7 @@ body.rm-mg .mg{z-index:99500}
         <div class="back-wrap"><button class="btn btn-outline" onclick="resetMode()">◂ חזרה</button></div>
         <div class="mode-card" data-mode="local" onclick="selectMode('local')"><div class="icon">🎮</div><div class="label">מקומי</div><div class="desc">כל השחקנים על אותו מכשיר</div></div>
         <div class="mode-card" data-mode="online" onclick="selectMode('online')"><div class="icon">🌐</div><div class="label">אונליין</div><div class="desc">שלח קוד חדר לחברים</div></div>
-        <div class="fam-home"><button type="button" class="btn btn-outline btn-sm" onclick="openFamily()">👨‍👩‍👧 המשפחה שלנו — שמות ותמונות</button></div>
+        <div class="fam-home"><button type="button" class="btn btn-outline btn-sm" onclick="openFamily()">👨‍👩‍👧 המשפחה שלנו — שמות ותמונות</button> <button type="button" class="btn btn-gold btn-sm" onclick="openHelp()">❓ איך משחקים?</button></div>
     </div>
     <div class="install-banner" id="rejoinBanner" style="border-color:var(--blue)">
         <span style="font-size:1.4rem">🔄</span>
@@ -1084,6 +1105,7 @@ body.rm-mg .mg{z-index:99500}
 
 <!-- ══ SETTINGS ══ -->
 <button class="settings-toggle" onclick="toggleSettings()" title="הגדרות">⚙️</button>
+<button class="help-toggle" onclick="openHelp()" title="עזרה — איך משחקים" aria-label="עזרה">?</button>
 <button class="settings-toggle tune-toggle" id="tuneBtn" onclick="unlockAudio();tuneBtnClick()" title="מוזיקה">🎵</button>
 <div class="share-note hidden" id="shareNote" role="status"></div>
 <div class="tune-player hidden" id="tunePlayer" role="region" aria-label="נגן מעוז צור">
@@ -1245,7 +1267,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v224';
+const APP_VERSION='v225';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3018,6 +3040,103 @@ function mgHelp(area,go){
     window.addEventListener('keydown',kd,true);
     const o=MG.off;MG.off=()=>{o&&o();window.removeEventListener('keydown',kd,true)};
 }
+// ══ ❓ help: "how to play" — topics on the side, text on the left; can open straight to a topic (openHelp('letters')) ══
+const HELP_TOPICS=[
+ ['letters','🕎 הסביבון והאותיות',()=>{const P=shinMode()?'ש':'פ';return `
+  <p>על כל צד של הסביבון כתובה אות: <b>נ ג ה ${P}</b> — ראשי התיבות של <b>"נס גדול היה ${P==='ש'?'שם':'פה'}"</b>. ${P==='ש'?'בחוץ לארץ כותבים ש — "שם".':'בארץ ישראל כותבים פ — "פה". בחוץ לארץ כותבים ש — "שם" (אפשר לבחור בהגדרות).'}</p>
+  <p>במשחק יש <b>קופה</b> באמצע. מסובבים את הסביבון, ולפי האות שנופלת למעלה:</p>
+  <div class="hp-letters">
+   <div><span class="hp-l" style="background:#3a3a7a">נ</span><b>נון — "נישט" / כלום</b><br>לא מקבלים ולא משלמים. התור עובר הלאה.</div>
+   <div><span class="hp-l" style="background:#1e6040">ג</span><b>גימל — "גאנץ" / הכל!</b><br>לוקחים את <b>כל הקופה</b>. אחר כך כל השחקנים שמים שוב מטבעות בקופה, כדי שיהיה על מה לשחק.</div>
+   <div><span class="hp-l" style="background:#2a5abf">ה</span><b>הא — "האלב" / חצי</b><br>לוקחים <b>חצי</b> מהקופה.</div>
+   <div><span class="hp-l" style="background:#a02020">${P}</span><b>${P==='ש'?'שין — "שטעל" / שמים':'פא — משלמים'}</b><br>שמים מטבעות <b>בקופה</b> (כמו בהתחלה).</div>
+  </div>
+  <p class="hp-tip">💡 הנון נופלת הכי הרבה, הגימל הכי מעט — כמו בסביבון אמיתי. מי שמצליח במשחקון לפני הסיבוב מקבל סיכוי קצת יותר טוב לג׳ ולה׳.</p>`}],
+ ['play','🎮 איך משחקים',()=>`
+  <ol>
+   <li>במסך הפתיחה בוחרים <b>🎮 מקומי</b> (כולם ליד אותו מחשב/טלפון) או <b>🌐 אונליין</b> (כל בית מהמכשיר שלו).</li>
+   <li>כותבים את שמות השחקנים, כמה מטבעות לכל אחד, וכמה זמן יימשך המשחק — ולוחצים להתחיל.</li>
+   <li>בהתחלה כל שחקן שם קצת מטבעות בקופה.</li>
+   <li>בכל תור, השחקן שהשם שלו מודגש בוחר <b>איך לסובב</b> (בכפתורים מתחת לסביבון) ומסובב.</li>
+   <li>האות שנופלת קובעת מה קורה (ראו "הסביבון והאותיות"), והתור עובר לשחקן הבא.</li>
+   <li>מי שנגמרו לו המטבעות — יוצא מהמשחק.</li>
+  </ol>
+  <p><b>מתי זה נגמר?</b> כשנשאר רק שחקן אחד (או משפחה אחת) — או כשנגמר הזמן: אז יש <b>סיבוב אחרון</b>, ומי שיש לו הכי הרבה מטבעות מנצח.</p>
+  <p>רוצים עוד? הכפתור <b>+10</b> ליד השעון מוסיף 10 דקות.</p>`],
+ ['spin','🌀 דרכים לסובב',()=>`
+  <p>כל שחקן בוחר בתור שלו איך לסובב. ככל שהסיבוב חזק יותר — הסביבון מסתובב יותר זמן.</p>
+  <table class="hp-tbl">
+   <tr><td>🌀 סיבוב</td><td>מציירים עיגולים מהירים עם העכבר / באצבע, בכל מקום על המסך — ועוזבים.</td></tr>
+   <tr><td>🖱️ גלגלת</td><td>מגלגלים את גלגלת העכבר (במשטח מגע: שתי אצבעות למעלה-למטה).</td></tr>
+   <tr><td>✊ זריקה</td><td>תופסים את הסביבון בעכבר (או באצבע) ומושכים מהר הצידה.</td></tr>
+   <tr><td>👆 3 לחיצות</td><td>לוחצים 3 פעמים מהר על "סובב!" (או רווח).</td></tr>
+   <tr><td>🎯 החזק ושחרר</td><td>מחזיקים את "סובב!" לחוץ, המד עולה ויורד — משחררים כשהוא בשיא.</td></tr>
+   <tr><td>👏 כפיים / 🎤 שירה</td><td>מוחאים כפיים או שרים ליד המיקרופון (צריך לאשר מיקרופון בדפדפן). דיבור רגיל לא נחשב.</td></tr>
+   <tr><td>📳 נענוע</td><td>בטלפון בלבד — מנענעים את הטלפון.</td></tr>
+  </table>
+  <p><b>משחקונים</b> — משחק קצר לפני הסיבוב; כמה שמצליחים יותר, הסיבוב חזק יותר והסיכוי לג׳/ה׳ קצת עולה. לפני כל משחקון חדש מופיע כרטיס הוראות.</p>
+  ${MG_MODES.map(m=>`<details class="hp-mg"><summary>${MG_TITLES[m]}</summary>${MG_HELP[m]?`<p>${MG_HELP[m].goal}</p><p>🖱️ ${MG_HELP[m].mouse}<br>👆 ${MG_HELP[m].touch}<br>⌨️ ${MG_HELP[m].keys}</p>`:`<p>${HELP_MG_SHORT[m]||''}</p>`}</details>`).join('')}
+  <p class="hp-tip">💡 בהגדרות ⚙️ אפשר להסתיר דרכי סיבוב שלא רוצים, ולקבוע כמה זמן יימשכו המשחקונים.</p>`],
+ ['online','🌐 משחק עם המשפחה מרחוק',()=>`
+  <p>כל בית משחק מהמחשב או מהטלפון שלו, וכולם רואים את אותו סביבון.</p>
+  <h4>מי שפותח את המשחק</h4>
+  <ol><li>מסך הפתיחה ← <b>🌐 אונליין</b> ← <b>צור חדר</b>.</li>
+   <li>משחק <b>משפחות</b>: כל בית = משפחה, והמטבעות של כל משפחה משותפים. משחק <b>יחידים</b>: כל אחד לעצמו.</li>
+   <li>שולחים הזמנה: <b>📲 וואטסאפ</b>, <b>✉️ מייל</b>, או <b>👥 מרשימת המשתמשים</b> — שם רואים נקודה ירוקה 🟢 ליד מי שמחובר עכשיו, וההזמנה קופצת לו ישר.</li>
+   <li>מחכים שכולם ייכנסו — ומתחילים.</li></ol>
+  <h4>מי שמוזמן</h4>
+  <ol><li>לוחצים על הקישור שבהזמנה (או על ההודעה שקפצה), או: אונליין ← <b>הצטרף</b> ← מקלידים את קוד החדר.</li>
+   <li>המשפחה השמורה שלכם (👨‍👩‍👧 "המשפחה שלנו") ממולאת לבד — רק לוחצים <b>הצטרף</b>.</li></ol>
+  <p>אפשר להצטרף גם אחרי שהמשחק נפתח — עד הסיבוב הראשון.</p>
+  <h4>📹 וידאו</h4>
+  <p>לוחצים <b>מצלמה</b> בחלון הוידאו. <b>🙈 הסתר</b> מקפל את החלונות (למשל בזמן ריקוד). כשבית אחר משחק משחקון — רואים אצלכם מה קורה אצלו.</p>`],
+ ['dance','💃 שירה, כפיים וריקוד',()=>`
+  <p>הפסקה מהמשחק — בלי תור:</p>
+  <ol><li>לוחצים <b>🎵 מוזיקה</b> ובוחרים שיר (אפשר להוסיף שירים מהמחשב ב-➕).</li>
+   <li>לוחצים <b>🎶 שירה וכפיים</b> (או על הרקדן בנגן) — הסביבון מתחיל לרקוד.</li>
+   <li>שרים ומוחאים כפיים ליד המיקרופון — ככל שיותר שמח, מצטרפים עוד רקדנים: קודם ילדים, ואחר כך זוגות סבא וסבתא. 😊</li>
+   <li><b>⏹ סיום הריקוד</b> מחזיר למשחק.</li></ol>
+  <p class="hp-tip">💡 באונליין כל בית שומע את המוזיקה שלו — כדאי להפעיל אותה בכל הבתים. מוזיקה שיוצאת מהרמקול שלכם לא נחשבת "שירה".</p>`],
+ ['bonus','✨ הפתעות ובונוסים',()=>`
+  <ul>
+   <li><b>✨ נס גדול</b> — לפעמים הסביבון זוהר בזהב: ג׳ או ה׳ שווים כפול, נון נותנת מטבעות, ו-${shinMode()?'ש':'פ'} — לא משלמים.</li>
+   <li><b>🔥 גימל ברצף</b> — שתי גימל ברצף נותנות בונוס. <b>😌 שלוש נון ברצף</b> — מטבע ניחומים.</li>
+   <li><b>🕎 בחנוכה</b> — כל ערב (אחרי השקיעה) כל שחקן מקבל בונוס לפי מספר הנר.</li>
+   <li><b>❓ שאלות חנוכה</b> — מדי פעם מופיעה שאלה על חנוכה; תשובה נכונה = מטבעות.</li>
+  </ul>`],
+ ['settings','⚙️ הגדרות',()=>`
+  <p>הכפתור <b>⚙️</b> בפינה. שם אפשר: להשתיק צלילים וקריין, לבחור ${'פ'} או ש, לבחור אילו דרכי סיבוב יופיעו ומי עולה לרקוד, לשנות צבעים, לקבוע את אורך המשחקונים, ועוד.</p>
+  <p><b>👨‍👩‍👧 המשפחה שלנו</b> (במסך הפתיחה) — שומרים את שמות בני הבית ותמונות, ובפעם הבאה הם מוכנים מראש.</p>
+  <p>באונליין — ההגדרות של מי שפתח את החדר קובעות לכולם.</p>`],
+ ['trouble','🛠️ משהו לא עובד?',()=>`
+  <details class="hp-mg" open><summary>📷 המצלמה לא נדלקת (מחשב נייד)</summary><p>בהרבה מחשבים ניידים (למשל HP) יש <b>מתג או כפתור פרטיות</b> שמכסה את המצלמה — בצד המחשב, ליד המצלמה, או מקש במקלדת עם ציור של מצלמה. מזיזים אותו. אחר כך בודקים שהדפדפן קיבל אישור (סמל המצלמה בשורת הכתובת).</p></details>
+  <details class="hp-mg"><summary>🔄 לא רואים את השינויים האחרונים</summary><p>מרעננים עם <b>Ctrl+F5</b> (בטלפון: סוגרים ופותחים). מספר הגרסה מופיע בתחתית המסך — כאן: <b>${APP_VERSION}</b>.</p></details>
+  <details class="hp-mg"><summary>🔇 אין קול</summary><p>לוחצים פעם אחת בכל מקום בדף (דפדפנים מחכים ללחיצה לפני שמשמיעים), ובודקים בהגדרות ⚙️ שהצלילים פועלים.</p></details>
+  <details class="hp-mg"><summary>🎤 כפיים / שירה לא נקלטים</summary><p>צריך לאשר מיקרופון בדפדפן. מחיאות חזקות וקצרות עובדות הכי טוב; בשירה — לשיר מנגינה, לא לדבר.</p></details>
+  <details class="hp-mg"><summary>🌐 המוזמן לא מצליח להיכנס</summary><p>שיבדוק שהוא נכנס עם הקוד הנכון ושהמשחק עוד לא התחיל לסובב. אם המשחק כבר רץ — אפשר לפתוח חדר חדש.</p></details>
+  <details class="hp-mg"><summary>📲 להתקין כאפליקציה</summary><p>בהגדרות ⚙️ ← אפליקציה (או הבאנר במסך הפתיחה) — אייקון במסך הבית, ומשחק מקומי גם בלי אינטרנט.</p></details>`]];
+const HELP_MG_SHORT={letter:'מציירים את האות שמופיעה — עוברים עם העכבר / האצבע על הקווים.',drum:'מקשיבים לקצב ואז מתופפים בדיוק בזמן — לחיצה בצד ימין/שמאל או החיצים.',
+    race:'לוחצים לסירוגין שמאל-ימין (לחצן שמאלי וימני בעכבר, או צדי המסך) — כמה שיותר מהר.',coins:'מטבעות קופצים לרגע — לוחצים על כמה שיותר.',
+    candles:'מדליקים את כל שמונת הנרות, משמאל לימין, והשמש בסוף — לוחצים על נר אחרי נר.',nights:'חידה לילדים: מדליקים רק את הנרות של הלילה הזה, בסדר הנכון (מהחדש ביותר — השמאלי), והשמש בסוף. נר לא נכון מהבהב באדום.'};
+function openHelp(topic){
+    let m=document.getElementById('helpModal');
+    if(!m){m=document.createElement('div');m.id='helpModal';m.className='help-modal';
+        m.innerHTML=`<div class="help-box" role="dialog" aria-label="עזרה"><div class="help-head"><b>❓ איך משחקים</b><button type="button" class="help-x" aria-label="סגור" onclick="closeHelp()">✕</button></div>
+          <div class="help-main"><nav class="help-nav">${HELP_TOPICS.map(t=>`<button type="button" data-t="${t[0]}">${t[1]}</button>`).join('')}</nav><div class="help-body" id="helpBody"></div></div></div>`;
+        m.addEventListener('click',e=>{if(e.target===m)closeHelp()});
+        m.querySelectorAll('.help-nav button').forEach(b=>b.onclick=()=>helpShow(b.dataset.t));
+        document.body.appendChild(m);
+        document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m.classList.contains('show')){e.stopPropagation();closeHelp()}},true)}
+    helpShow(topic||'letters');m.classList.add('show');
+}
+function helpShow(t){
+    const tp=HELP_TOPICS.find(x=>x[0]===t)||HELP_TOPICS[0];
+    document.querySelectorAll('#helpModal .help-nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tp[0]));
+    document.querySelector('#helpModal .help-nav button.on')?.scrollIntoView({block:'nearest',inline:'nearest'});
+    const body=document.getElementById('helpBody');body.innerHTML=`<h3>${tp[1]}</h3>`+tp[2]();body.scrollTop=0;
+}
+function closeHelp(){document.getElementById('helpModal')?.classList.remove('show')}
+
 // "ready… go!" then the game (after the how-to card, for the games that have one)
 function mgCountIn(area,text,go){mgHelp(area,()=>mgCountIn0(area,text,go))}
 function mgCountIn0(area,text,go){
