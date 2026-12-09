@@ -350,6 +350,9 @@ button,.mode-card,.tab-btn{touch-action:manipulation;-webkit-tap-highlight-color
 .dance-fig.on{opacity:1}
 .fig-over{filter:none;transition:none!important}
 .duo-fig{z-index:7;transition:opacity .35s}
+.band-riser{position:absolute;bottom:0;left:50%;z-index:0;opacity:0;transition:opacity .4s;pointer-events:none;border-radius:6px 6px 2px 2px;
+  background:linear-gradient(180deg,#a5703f 0,#a5703f 7px,#6e4423 8px,#4a2c15 100%);box-shadow:0 -1px 0 #c99a62 inset,0 8px 18px rgba(0,0,0,.55)}
+.band-riser.on{opacity:1}
 .band-fig{z-index:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)) brightness(.92)}
 .jug-it{position:absolute;bottom:0;left:50%;z-index:8;opacity:0;pointer-events:none;line-height:1;width:auto;transition:opacity .25s;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}.jug-it.on{opacity:1}
 .duo-img{height:100%;width:auto;display:block}
@@ -1273,7 +1276,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v229';
+const APP_VERSION='v230';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4314,6 +4317,9 @@ BAND.forEach(b=>{b.img={};b.fr.forEach(f=>{const im=new Image();im.src='klez_'+b
 function bandDraw(show,n,ph,sc,W2,two){
     const wrap=document.querySelector('.dreidel-wrap');if(!wrap)return;
     let avail=0;if(show){const r=wrap.getBoundingClientRect();avail=innerWidth-(r.left+r.width/2)}
+    let rs=bandDraw.riser;if(!rs&&show){rs=bandDraw.riser=document.createElement('div');rs.className='band-riser';wrap.appendChild(rs)}
+    if(rs){rs.classList.toggle('on',show);if(show){const Hb=190*sc,L=avail*.62-Hb*.2-Hb*.45,Rt=Math.min(avail*.9-178*sc*.2+178*sc*.45,avail-4),top=Hb*.5;
+        rs.style.width=(Rt-L).toFixed(0)+'px';rs.style.height=(top+6).toFixed(0)+'px';rs.style.transform=`translateX(${L.toFixed(0)}px)`}}
     for(const b of BAND){
         if(!b.el){if(!show)continue;b.el=document.createElement('img');b.el.className='dance-fig band-fig';b.el.alt='';b.el.src=b.img[b.fr[0]].src;wrap.appendChild(b.el)}
         if(b.el.classList.contains('on')!==show)b.el.classList.toggle('on',show);if(!show)continue;
@@ -4381,7 +4387,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         loop.per=per;
         const ci=n-(loop.chg??-99),allTurn=ci>=0&&ci<2?Math.min(3,Math.floor((ci+ph)/2*4)):-1;                                            // everybody turns around together
         if(n%8===0&&ph<.05&&!loop.sw){loop.sw=1;kidsSwap=!kidsSwap}else if(n%8!==0)loop.sw=0;      // the children change places every 8 beats
-        const b32s=((n%32)+32)%32,twirl=show.girl&&show.gma&&!mobile&&(TWIRL_FORCE||b32s>=18&&b32s<28);   // 💫 grandma and the granddaughter go round together
+        const b32s=((n%32)+32)%32,twirl=show.girl&&show.gma&&!mobile&&TWIRL_FORCE;   // (the grandma–granddaughter twirl: switched off)
         if(n%8===4&&ph<.05&&!loop.so){loop.so=1;if(!twirl)oldSwap=!oldSwap}else if(n%8!==4)loop.so=0;        // the grandparents too, in between
         // sizes and places (beside the dreidel, in its own scale)
         const kk=parseFloat(getComputedStyle(wrap).getPropertyValue('--k'))||1,sc=mobile?.5:kk,W2=wrap.offsetWidth/2;
@@ -4389,7 +4395,10 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         const gx=-(W2+14+w(F.guy)/2);
         const k1=(show.guy?gx-w(F.guy)/2-8:-(W2+14))-w(F.boy)/2,k2=k1-w(F.boy)/2-4-w(F.girl)/2;
         const r1=W2+14+w(F.gpa)/2,r2=r1+w(F.gpa)/2+4-6+w(F.gma)/2;
-        const target={guy:gx,boy:kidsSwap?k2:k1,girl:kidsSwap?k1:k2,gpa:oldSwap?r2:r1,gma:mobile?W2+10+w(F.gma)/2:(oldSwap?r1:r2)};
+        let bsh=0;if(on&&!mobile&&!DANCERS_OFF.includes('band')){const r=wrap.getBoundingClientRect(),cx=r.left+r.width/2,left=cx+Math.min(k1,k2)-Math.max(w(F.boy),w(F.girl))/2;
+            bsh=-Math.max(0,Math.min((innerWidth-cx)*.16,left-14))}                                                                  // 🎻 the band plays → the dancers make room on the right
+        loop.bsh=(loop.bsh??0)+(bsh-(loop.bsh??0))*.05;
+        const S=loop.bsh,target={guy:gx+S,boy:(kidsSwap?k2:k1)+S,girl:(kidsSwap?k1:k2)+S,gpa:(oldSwap?r2:r1)+S,gma:mobile?W2+10+w(F.gma)/2:(oldSwap?r1:r2)+S};
         const tw=TWIRL_FORCE?((n%10)+ph):twirl?(b32s-18)+ph:-1;          // 0–2 skip over · 2–8 round and round · 8–10 skip back
         if(tw>=0&&tw<8){const gx2=F.gma.x??target.gma;target.girl=gx2-w(F.gma)*.5-w(F.girl)*.45}
         const two=((n%2)+ph)/2;                                            // a 2-beat cycle (slower, easy to see)
