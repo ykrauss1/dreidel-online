@@ -350,10 +350,11 @@ button,.mode-card,.tab-btn{touch-action:manipulation;-webkit-tap-highlight-color
 .dance-fig.on{opacity:1}
 .fig-over{filter:none;transition:none!important}
 .duo-fig{z-index:7;transition:opacity .35s}
-.band-riser{position:absolute;bottom:0;left:50%;z-index:0;opacity:0;transition:opacity .4s;pointer-events:none;border-radius:6px 6px 2px 2px;
-  background:linear-gradient(180deg,#8a5a30 0,#b07a46 var(--top,14px),#5e3a1d calc(var(--top,14px) + 1px),#3d2412 100%);box-shadow:0 1px 0 #d2a36b inset,0 10px 16px rgba(0,0,0,.5)}
+.band-riser{position:absolute;bottom:0;left:50%;z-index:0;opacity:0;transition:opacity .4s;pointer-events:none}
+.band-sh{position:absolute;bottom:0;left:50%;opacity:0;transition:opacity .4s;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,.25) 60%,transparent)}
+.band-sh.on{opacity:1}
 .band-riser.on{opacity:1}
-.band-fig{z-index:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)) brightness(.92)}
+.band-fig{z-index:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)) brightness(.94)}
 .jug-it{position:absolute;bottom:0;left:50%;z-index:8;opacity:0;pointer-events:none;line-height:1;width:auto;transition:opacity .25s;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}.jug-it.on{opacity:1}
 .duo-img{height:100%;width:auto;display:block}
 /* on the kippah: a little flag and a lit candle (they take turns; on the way out the candle goes out in a puff of smoke) */
@@ -1276,7 +1277,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v232';
+const APP_VERSION='v233';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4314,16 +4315,36 @@ let DUO_FORCE=null,TWIRL_FORCE=false,BAND_SHIFT=0;
 const BAND=[{k:'violin',fr:['a','b','c'],h:205,x:.77,z:3},{k:'clar',fr:['a','b'],h:196,x:.85,z:2},{k:'trp',fr:['a','b'],h:186,x:.95,z:1},
             {k:'org',fr:['a','b'],h:190,x:.72,z:0,back:1},{k:'drum',fr:['a','b'],h:178,x:.9,z:0,back:1}];   // (the keyboard and the drums stand on a riser at the back)   // (at the right edge of the stage, by the menorah: the fiddler in front)
 BAND.forEach(b=>{b.img={};b.fr.forEach(f=>{const im=new Image();im.src='klez_'+b.k+'_'+f+'.webp';b.img[f]=im})});
+function riserSVG(W,h,d){
+    const NS='http://www.w3.org/2000/svg',sv=document.createElementNS(NS,'svg'),s=d*.9,sh=W*.035;   // s: how far the back edge moves toward the middle (left) · sh: how much shorter it looks
+    sv.setAttribute('width',W+s);sv.setAttribute('height',h+d);sv.setAttribute('viewBox',`${-s} 0 ${W+s} ${h+d}`);sv.style.cssText=`position:absolute;left:${-s}px;bottom:0;overflow:visible`;
+    const F=d,B=h+d,bl=-s,br=W-s-sh;                                                          // the front edge of the top at y=F; the back edge at y=0, from bl to br
+    let planks='';for(let i=1;i<5;i++){const t=i/5,y=F*(1-t),x0=0+(bl-0)*t,x1=W+(br-W)*t;planks+=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="rgba(60,30,10,.35)" stroke-width="1"/>`}
+    let boards='';for(let x=W/7;x<W-2;x+=W/7)boards+=`<line x1="${x}" y1="${F+2}" x2="${x}" y2="${B}" stroke="rgba(30,15,5,.35)" stroke-width="1.2"/>`;
+    sv.innerHTML=`<defs><linearGradient id="rgTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4c26"/><stop offset="1" stop-color="#c08850"/></linearGradient>
+      <linearGradient id="rgFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a3f1e"/><stop offset="1" stop-color="#3a2210"/></linearGradient>
+      <linearGradient id="rgSide" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#4a2c14"/><stop offset="1" stop-color="#2a180a"/></linearGradient>
+      <radialGradient id="rgSh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="rgba(0,0,0,.55)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient></defs>
+      <ellipse cx="${W/2-s/2}" cy="${B-2}" rx="${W/2+s}" ry="${Math.max(6,d*.35)}" fill="url(#rgSh)"/>
+      <polygon points="0,${F} ${bl},0 ${bl},${B-F*1.0} 0,${B}" fill="url(#rgSide)"/>
+      <polygon points="0,${F} ${W},${F} ${br},0 ${bl},0" fill="url(#rgTop)"/>${planks}
+      <rect x="0" y="${F}" width="${W}" height="${h}" fill="url(#rgFront)"/>${boards}
+      <line x1="0" y1="${F+.5}" x2="${W}" y2="${F+.5}" stroke="#e0b07a" stroke-width="2"/>
+      <line x1="0" y1="${F}" x2="${bl}" y2="0" stroke="rgba(224,176,122,.6)" stroke-width="1.5"/>`;
+    return sv;
+}
 function bandDraw(show,n,ph,sc,W2,two){
     const wrap=document.querySelector('.dreidel-wrap');if(!wrap)return;
     let avail=0;if(show){const r=wrap.getBoundingClientRect();avail=innerWidth-(r.left+r.width/2)}
     let rs=bandDraw.riser;if(!rs&&show){rs=bandDraw.riser=document.createElement('div');rs.className='band-riser';wrap.appendChild(rs)}
-    const back=12*(sc||1),rh=190*(sc||1)*.4;                                                        // (the riser stands a little behind the front players, and is low)
+    const back=22*(sc||1),rh=190*(sc||1)*.4,depth=rh*.42;                                           // (the riser stands behind the front players: its front edge 'back' px up the floor; its top seen 'depth' px deep)
     if(rs){rs.classList.toggle('on',show);if(show){const Hb=190*sc,L=avail*.72-Hb*.2-Hb*.55,Rt=Math.min(avail*.9-178*sc*.2+178*sc*.5,avail-4);
-        rs.style.width=(Rt-L).toFixed(0)+'px';rs.style.height=rh.toFixed(0)+'px';rs.style.setProperty('--top',(rh*.28).toFixed(0)+'px');rs.style.transform=`translate(${L.toFixed(0)}px,${(-back).toFixed(0)}px)`}}
+        const W=Math.round(Rt-L),h=Math.round(rh),key=W+'x'+h;
+        if(rs.dataset.k!==key){rs.dataset.k=key;rs.replaceChildren(riserSVG(W,h,depth));rs.style.width=W+'px';rs.style.height=(h+depth).toFixed(0)+'px'}
+        rs.style.transform=`translate(${L.toFixed(0)}px,${(-back).toFixed(0)}px)`}}
     for(const b of BAND){
         if(!b.el){if(!show)continue;b.el=document.createElement('img');b.el.className='dance-fig band-fig';b.el.alt='';b.el.src=b.img[b.fr[0]].src;wrap.appendChild(b.el)}
-        if(b.el.classList.contains('on')!==show)b.el.classList.toggle('on',show);if(!show)continue;
+        if(b.el.classList.contains('on')!==show)b.el.classList.toggle('on',show);if(!show){b.sh&&b.sh.classList.remove('on');continue}
         const H=b.h*sc,b16=((n%16)+16)%16,b4=((n%4)+4)%4,b8=((n%8)+8)%8;let f='a',y=-H*.02*Math.sin(ph*Math.PI),rot=0;
         if(b.k==='violin'){f=b16===15?'c':n%2?'b':'a';rot=(n%2?-3:3)*Math.sin(ph*Math.PI);if(f==='c')y=-H*.1*Math.sin(ph*Math.PI)}         // a bow stroke on every beat
         else if(b.k==='clar'){f=b4>=2?'b':'a';rot=(f==='b'?-4:2)*Math.sin(two*Math.PI);y=-H*(f==='b'?.04:.02)*Math.sin(ph*Math.PI)}   // the bell up for two beats of every four
@@ -4332,7 +4353,10 @@ function bandDraw(show,n,ph,sc,W2,two){
         else{f=b16>=12&&b16<16?'b':'a';rot=2.5*Math.sin(two*2*Math.PI);y=-H*.015*Math.sin(ph*Math.PI)}                                  // the organist sways — and near the end of each phrase, a hand up
         if(b.f!==f){b.f=f;b.el.src=b.img[f].src}
         b.el.style.height=H.toFixed(1)+'px';
-        const x=avail*b.x-H*.2,lift=b.back?-(back+rh*.86):(b.z-3)*2;                                            // back row: feet on the riser's top · front row: on the floor                                                                                     // (the further back, a little higher on the floor)
+        const x=avail*b.x-H*.2,lift=b.back?-(back+rh+depth*.45):H*.035-(3-b.z)*3;                               // back row: feet in the middle of the riser's top · front row: on the floor, in front of it
+        if(!b.sh){b.sh=document.createElement('div');b.sh.className='band-sh';wrap.insertBefore(b.sh,b.el)}
+        b.sh.classList.toggle('on',show);b.sh.style.zIndex=b.z;b.sh.style.width=(H*(b.k==='drum'||b.k==='org'?.75:.5)).toFixed(0)+'px';b.sh.style.height=(H*.06).toFixed(0)+'px';
+        b.sh.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${(lift+H*.025).toFixed(1)}px) scale(${(1+y/H*1.5).toFixed(3)})`;                                            // back row: feet on the riser's top · front row: on the floor                                                                                     // (the further back, a little higher on the floor)
         b.el.style.zIndex=b.z;
         b.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${(y+lift).toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
     }
