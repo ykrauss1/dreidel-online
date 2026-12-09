@@ -194,7 +194,7 @@ body:has(#gameScreen:not(.hidden)) .header{display:none}
 /* Dreidel */
 .dreidel-zone{display:flex;flex-direction:column;align-items:center;position:relative;margin-top:-105px;z-index:3;pointer-events:none;width:100%}
 .dreidel-wrap{position:relative;--k:1;width:calc(180px*var(--k));height:calc(290px*var(--k));display:flex;justify-content:center;overflow:visible}
-.dreidel-scale{width:148px;height:280px;flex-shrink:0;transform:scale(var(--k));transform-origin:top center}
+.dreidel-scale{width:148px;height:280px;flex-shrink:0;transform:translateX(var(--bsh,0px)) scale(var(--k));transform-origin:top center}
 .dreidel-svg{width:148px;height:280px;filter:drop-shadow(0 0 14px rgba(245,200,66,.35)) drop-shadow(0 10px 14px rgba(0,0,0,.5));
              transform-origin:50% 99%;overflow:visible}
 /* Picture dreidel: the image + letters overlaid on the two enamel panels */
@@ -351,7 +351,7 @@ button,.mode-card,.tab-btn{touch-action:manipulation;-webkit-tap-highlight-color
 .fig-over{filter:none;transition:none!important}
 .duo-fig{z-index:7;transition:opacity .35s}
 .band-riser{position:absolute;bottom:0;left:50%;z-index:0;opacity:0;transition:opacity .4s;pointer-events:none;border-radius:6px 6px 2px 2px;
-  background:linear-gradient(180deg,#a5703f 0,#a5703f 7px,#6e4423 8px,#4a2c15 100%);box-shadow:0 -1px 0 #c99a62 inset,0 8px 18px rgba(0,0,0,.55)}
+  background:linear-gradient(180deg,#8a5a30 0,#b07a46 var(--top,14px),#5e3a1d calc(var(--top,14px) + 1px),#3d2412 100%);box-shadow:0 1px 0 #d2a36b inset,0 10px 16px rgba(0,0,0,.5)}
 .band-riser.on{opacity:1}
 .band-fig{z-index:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)) brightness(.92)}
 .jug-it{position:absolute;bottom:0;left:50%;z-index:8;opacity:0;pointer-events:none;line-height:1;width:auto;transition:opacity .25s;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}.jug-it.on{opacity:1}
@@ -1276,7 +1276,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v230';
+const APP_VERSION='v231';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4307,19 +4307,20 @@ document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closes
     DANCERS_OFF=o;try{localStorage.setItem('dreidel_dancers_off',JSON.stringify(o))}catch(e){}});
 setTimeout(dancersUI,0);
 const DUOS={tall:{h:265},short:{h:183}};
-let DUO_FORCE=null,TWIRL_FORCE=false;
+let DUO_FORCE=null,TWIRL_FORCE=false,BAND_SHIFT=0;
 // 🎻🎷🎺 the klezmer band: three players at the back, in time with the song —
 //    the fiddler's bow goes back and forth on every beat (and flies up at the end of a phrase), the clarinet's bell rises every other bar,
 //    the trumpet goes up to the sky for the high notes
 const BAND=[{k:'violin',fr:['a','b','c'],h:205,x:.77,z:3},{k:'clar',fr:['a','b'],h:196,x:.85,z:2},{k:'trp',fr:['a','b'],h:186,x:.95,z:1},
-            {k:'org',fr:['a','b'],h:190,x:.62,z:0,back:1},{k:'drum',fr:['a','b'],h:178,x:.9,z:0,back:1}];   // (the keyboard and the drums stand on a riser at the back)   // (at the right edge of the stage, by the menorah: the fiddler in front)
+            {k:'org',fr:['a','b'],h:190,x:.72,z:0,back:1},{k:'drum',fr:['a','b'],h:178,x:.9,z:0,back:1}];   // (the keyboard and the drums stand on a riser at the back)   // (at the right edge of the stage, by the menorah: the fiddler in front)
 BAND.forEach(b=>{b.img={};b.fr.forEach(f=>{const im=new Image();im.src='klez_'+b.k+'_'+f+'.webp';b.img[f]=im})});
 function bandDraw(show,n,ph,sc,W2,two){
     const wrap=document.querySelector('.dreidel-wrap');if(!wrap)return;
     let avail=0;if(show){const r=wrap.getBoundingClientRect();avail=innerWidth-(r.left+r.width/2)}
     let rs=bandDraw.riser;if(!rs&&show){rs=bandDraw.riser=document.createElement('div');rs.className='band-riser';wrap.appendChild(rs)}
-    if(rs){rs.classList.toggle('on',show);if(show){const Hb=190*sc,L=avail*.62-Hb*.2-Hb*.45,Rt=Math.min(avail*.9-178*sc*.2+178*sc*.45,avail-4),top=Hb*.5;
-        rs.style.width=(Rt-L).toFixed(0)+'px';rs.style.height=(top+6).toFixed(0)+'px';rs.style.transform=`translateX(${L.toFixed(0)}px)`}}
+    const back=12*(sc||1),rh=190*(sc||1)*.4;                                                        // (the riser stands a little behind the front players, and is low)
+    if(rs){rs.classList.toggle('on',show);if(show){const Hb=190*sc,L=avail*.72-Hb*.2-Hb*.55,Rt=Math.min(avail*.9-178*sc*.2+178*sc*.5,avail-4);
+        rs.style.width=(Rt-L).toFixed(0)+'px';rs.style.height=rh.toFixed(0)+'px';rs.style.setProperty('--top',(rh*.28).toFixed(0)+'px');rs.style.transform=`translate(${L.toFixed(0)}px,${(-back).toFixed(0)}px)`}}
     for(const b of BAND){
         if(!b.el){if(!show)continue;b.el=document.createElement('img');b.el.className='dance-fig band-fig';b.el.alt='';b.el.src=b.img[b.fr[0]].src;wrap.appendChild(b.el)}
         if(b.el.classList.contains('on')!==show)b.el.classList.toggle('on',show);if(!show)continue;
@@ -4331,7 +4332,7 @@ function bandDraw(show,n,ph,sc,W2,two){
         else{f=b16>=12&&b16<16?'b':'a';rot=2.5*Math.sin(two*2*Math.PI);y=-H*.015*Math.sin(ph*Math.PI)}                                  // the organist sways — and near the end of each phrase, a hand up
         if(b.f!==f){b.f=f;b.el.src=b.img[f].src}
         b.el.style.height=H.toFixed(1)+'px';
-        const x=avail*b.x-H*.2,lift=b.back?-H*.5:-H*.06*(3-b.z);                                                                                     // (the further back, a little higher on the floor)
+        const x=avail*b.x-H*.2,lift=b.back?-(back+rh*.86):(b.z-3)*2;                                            // back row: feet on the riser's top · front row: on the floor                                                                                     // (the further back, a little higher on the floor)
         b.el.style.zIndex=b.z;
         b.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${(y+lift).toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
     }
@@ -4375,7 +4376,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         for(const [k,f] of Object.entries(F)){f.el=f.el||document.getElementById(f.id);if(!f.el)continue;
             if(f.el.classList.contains('on')!==show[k])f.el.classList.toggle('on',show[k]);any=any||show[k]}
         if(!any)document.querySelectorAll('.fig-over').forEach(e=>{if(e.classList.contains('on'))e.classList.remove('on');e.style.opacity=0});   // (tzitzit, tie, payot, necklace, smile leave with their dancer)
-        if(!any&&!(on&&!DANCERS_OFF.includes('duo'))){document.querySelectorAll('.duo-fig.on').forEach(e=>e.classList.remove('on'));DUOS.start=null;bandDraw(false);return}   // (the guest pair leaves with everyone)
+        if(!any&&!(on&&!DANCERS_OFF.includes('duo'))){document.querySelectorAll('.duo-fig.on').forEach(e=>e.classList.remove('on'));DUOS.start=null;bandDraw(false);loop.bsh=0;BAND_SHIFT=0;wrap.style.setProperty('--bsh','0px');return}   // (the guest pair leaves with everyone)
         // the beat: from the song (or a steady one)
         const mb=musicBeat(),per=mb?mb.period:545;let ph;
         if(mb){if(lastNext&&mb.next>lastNext+per*.5)n++;lastNext=mb.next;ph=Math.max(0,Math.min(1,1-(mb.next-now)/per))}
@@ -4397,7 +4398,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         const r1=W2+14+w(F.gpa)/2,r2=r1+w(F.gpa)/2+4-6+w(F.gma)/2;
         let bsh=0;if(on&&!mobile&&!DANCERS_OFF.includes('band')){const r=wrap.getBoundingClientRect(),cx=r.left+r.width/2,left=cx+Math.min(k1,k2)-Math.max(w(F.boy),w(F.girl))/2;
             bsh=-Math.max(0,Math.min((innerWidth-cx)*.16,left-14))}                                                                  // 🎻 the band plays → the dancers make room on the right
-        loop.bsh=(loop.bsh??0)+(bsh-(loop.bsh??0))*.05;
+        loop.bsh=(loop.bsh??0)+(bsh-(loop.bsh??0))*.05;if(Math.abs(loop.bsh)<.5)loop.bsh=0;wrap.style.setProperty('--bsh',loop.bsh.toFixed(1)+'px');BAND_SHIFT=loop.bsh;
         const S=loop.bsh,target={guy:gx+S,boy:(kidsSwap?k2:k1)+S,girl:(kidsSwap?k1:k2)+S,gpa:(oldSwap?r2:r1)+S,gma:mobile?W2+10+w(F.gma)/2:(oldSwap?r1:r2)+S};
         const tw=TWIRL_FORCE?((n%10)+ph):twirl?(b32s-18)+ph:-1;          // 0–2 skip over · 2–8 round and round · 8–10 skip back
         if(tw>=0&&tw<8){const gx2=F.gma.x??target.gma;target.girl=gx2-w(F.gma)*.5-w(F.girl)*.45}
@@ -4548,7 +4549,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
                 const fg=hat.querySelector('.dh-flag');if(fg){fg.style.setProperty('--flap',Math.max(.25,1.1-f.sv/700).toFixed(2)+'s');
                     fg.style.rotate=(sx*Math.max(-12,Math.min(12,-f.lv*.03))).toFixed(1)+'deg';fg.style.transformOrigin='50% 100%'}}}
             {const spinC=(T>=20&&(exitStyle==='cart'||exitStyle==='hands'))||(routine==='ride'&&!tall&&T>=16&&T<17.2),o=spinC?'50% 55%':'';if(f.el.style.transformOrigin!==o)f.el.style.transformOrigin=o}   // (cartwheels and the handstand turn round the body, not the feet)
-            x*=dir;sx*=dir;rot*=dir;
+            x*=dir;sx*=dir;rot*=dir;x+=loop.bsh||0;
             f.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scaleX(${sx})`;
             f.jx=x;f.jy=y;f.jH=H;f.jw=H*(f.img.open.naturalWidth||400)/(f.img.open.naturalHeight||450);
          }
@@ -4737,7 +4738,7 @@ function partyFrame(el,t,loud){
               sw=Math.cos(Math.PI*beat),ph=beat-Math.floor(beat),                   // all of them in perfect unison
               lean=18*sw,y=-Math.sin(ph*Math.PI)*12*kk-row*5*kk,sc=row?.84:1;
         f.style.transformOrigin='50% 100%';
-        f.style.transform=`translate(calc(-50% + ${(x+sw*14*kk).toFixed(1)}px), ${y.toFixed(1)}px) rotate(${lean.toFixed(1)}deg) scale(${sc})`;
+        f.style.transform=`translate(calc(-50% + ${(x+sw*14*kk+BAND_SHIFT).toFixed(1)}px), ${y.toFixed(1)}px) rotate(${lean.toFixed(1)}deg) scale(${sc})`;
         f.style.zIndex=row?5:6;f.style.filter=filter||'';
     });
 }
