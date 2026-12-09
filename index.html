@@ -1273,7 +1273,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v228';
+const APP_VERSION='v229';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4308,7 +4308,8 @@ let DUO_FORCE=null,TWIRL_FORCE=false;
 // 🎻🎷🎺 the klezmer band: three players at the back, in time with the song —
 //    the fiddler's bow goes back and forth on every beat (and flies up at the end of a phrase), the clarinet's bell rises every other bar,
 //    the trumpet goes up to the sky for the high notes
-const BAND=[{k:'violin',fr:['a','b','c'],h:205,x:.77,z:3},{k:'clar',fr:['a','b'],h:196,x:.85,z:2},{k:'trp',fr:['a','b'],h:186,x:.95,z:1}];   // (at the right edge of the stage, by the menorah: the fiddler in front)
+const BAND=[{k:'violin',fr:['a','b','c'],h:205,x:.77,z:3},{k:'clar',fr:['a','b'],h:196,x:.85,z:2},{k:'trp',fr:['a','b'],h:186,x:.95,z:1},
+            {k:'org',fr:['a','b'],h:190,x:.62,z:0,back:1},{k:'drum',fr:['a','b'],h:178,x:.9,z:0,back:1}];   // (the keyboard and the drums stand on a riser at the back)   // (at the right edge of the stage, by the menorah: the fiddler in front)
 BAND.forEach(b=>{b.img={};b.fr.forEach(f=>{const im=new Image();im.src='klez_'+b.k+'_'+f+'.webp';b.img[f]=im})});
 function bandDraw(show,n,ph,sc,W2,two){
     const wrap=document.querySelector('.dreidel-wrap');if(!wrap)return;
@@ -4319,10 +4320,12 @@ function bandDraw(show,n,ph,sc,W2,two){
         const H=b.h*sc,b16=((n%16)+16)%16,b4=((n%4)+4)%4,b8=((n%8)+8)%8;let f='a',y=-H*.02*Math.sin(ph*Math.PI),rot=0;
         if(b.k==='violin'){f=b16===15?'c':n%2?'b':'a';rot=(n%2?-3:3)*Math.sin(ph*Math.PI);if(f==='c')y=-H*.1*Math.sin(ph*Math.PI)}         // a bow stroke on every beat
         else if(b.k==='clar'){f=b4>=2?'b':'a';rot=(f==='b'?-4:2)*Math.sin(two*Math.PI);y=-H*(f==='b'?.04:.02)*Math.sin(ph*Math.PI)}   // the bell up for two beats of every four
-        else{f=b8>=6?'b':'a';rot=f==='b'?-3:2*Math.sin(two*2*Math.PI);y=-H*(f==='b'?.05:.025)*Math.abs(Math.sin(ph*Math.PI))}     // up to the sky at the end of every 8
+        else if(b.k==='trp'){f=b8>=6?'b':'a';rot=f==='b'?-3:2*Math.sin(two*2*Math.PI);y=-H*(f==='b'?.05:.025)*Math.abs(Math.sin(ph*Math.PI))}     // up to the sky at the end of every 8
+        else if(b.k==='drum'){f=ph<.4?'b':'a';y=-H*(b8===7?.05:.015)*Math.sin(ph*Math.PI);rot=b8===7?2*Math.sin(ph*Math.PI*2):0}     // the sticks come down right on the beat
+        else{f=b16>=12&&b16<16?'b':'a';rot=2.5*Math.sin(two*2*Math.PI);y=-H*.015*Math.sin(ph*Math.PI)}                                  // the organist sways — and near the end of each phrase, a hand up
         if(b.f!==f){b.f=f;b.el.src=b.img[f].src}
         b.el.style.height=H.toFixed(1)+'px';
-        const x=avail*b.x-H*.2,lift=-H*.06*(3-b.z);                                                                                     // (the further back, a little higher on the floor)
+        const x=avail*b.x-H*.2,lift=b.back?-H*.5:-H*.06*(3-b.z);                                                                                     // (the further back, a little higher on the floor)
         b.el.style.zIndex=b.z;
         b.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${(y+lift).toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
     }
