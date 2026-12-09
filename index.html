@@ -1277,7 +1277,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v234';
+const APP_VERSION='v235';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4316,7 +4316,7 @@ const BAND=[{k:'violin',fr:['p','m','b','c'],h:205,x:.745,z:3},{k:'clar',fr:['a'
             {k:'org',fr:['a','b'],h:190,x:.72,z:0,back:1},{k:'drum',fr:['a','b'],h:178,x:.9,z:0,back:1}];   // (the keyboard and the drums stand on a riser at the back)   // (at the right edge of the stage, by the menorah: the fiddler in front)
 BAND.forEach(b=>{b.img={};b.fr.forEach(f=>{const im=new Image();im.src='klez_'+b.k+'_'+f+'.webp';b.img[f]=im})});
 function riserSVG(W,h,d){
-    const NS='http://www.w3.org/2000/svg',sv=document.createElementNS(NS,'svg'),s=d*.9,sh=W*.035;   // s: how far the back edge moves toward the middle (left) · sh: how much shorter it looks
+    const NS='http://www.w3.org/2000/svg',sv=document.createElementNS(NS,'svg'),s=d*.45,sh=W*.02;   // s: how far the back edge moves toward the middle (left) · sh: how much shorter it looks
     sv.setAttribute('width',W+s);sv.setAttribute('height',h+d);sv.setAttribute('viewBox',`${-s} 0 ${W+s} ${h+d}`);sv.style.cssText=`position:absolute;left:${-s}px;bottom:0;overflow:visible`;
     const F=d,B=h+d,bl=-s,br=W-s-sh;                                                          // the front edge of the top at y=F; the back edge at y=0, from bl to br
     let planks='';for(let i=1;i<5;i++){const t=i/5,y=F*(1-t),x0=0+(bl-0)*t,x1=W+(br-W)*t;planks+=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="rgba(60,30,10,.35)" stroke-width="1"/>`}
@@ -4337,8 +4337,8 @@ function bandDraw(show,n,ph,sc,W2,two){
     const wrap=document.querySelector('.dreidel-wrap');if(!wrap)return;
     let avail=0;if(show){const r=wrap.getBoundingClientRect();avail=innerWidth-(r.left+r.width/2)}
     let rs=bandDraw.riser;if(!rs&&show){rs=bandDraw.riser=document.createElement('div');rs.className='band-riser';wrap.appendChild(rs)}
-    const back=22*(sc||1),rh=190*(sc||1)*.4,depth=rh*.42;                                           // (the riser stands behind the front players: its front edge 'back' px up the floor; its top seen 'depth' px deep)
-    if(rs){rs.classList.toggle('on',show);if(show){const Hb=190*sc,L=avail*.72-Hb*.2-Hb*.55,Rt=Math.min(avail*.9-178*sc*.2+178*sc*.5,avail-4);
+    const back=3*(sc||1),rh=190*(sc||1)*.4,depth=rh*.42;                                           // (the riser stands behind the front players: its front edge 'back' px up the floor; its top seen 'depth' px deep)
+    if(rs){rs.classList.toggle('on',show);if(show){const Hb=190*sc,L=avail*.72-Hb*.2-Hb*.36,Rt=Math.min(avail*.9-178*sc*.2+178*sc*.5,avail-4);
         const W=Math.round(Rt-L),h=Math.round(rh),key=W+'x'+h;
         if(rs.dataset.k!==key){rs.dataset.k=key;rs.replaceChildren(riserSVG(W,h,depth));rs.style.width=W+'px';rs.style.height=(h+depth).toFixed(0)+'px'}
         rs.style.transform=`translate(${L.toFixed(0)}px,${(-back).toFixed(0)}px)`}}
