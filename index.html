@@ -420,6 +420,9 @@ body.dancing #danceStopFloat{display:block}
 .mg-bal span{font-size:2rem;font-weight:900;color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.4);pointer-events:none}
 .mg-bal.pop{animation:none;transform:scale(1.4);opacity:0;transition:.25s}
 @keyframes balUp{to{transform:translateY(calc(-100vh - 200px))}}
+.mg-bal-clown{position:absolute;bottom:0;left:50%;height:34%;max-height:170px;transform:translateX(-50%);pointer-events:none;z-index:0;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.mg-bal-clown.hop{animation:clHop .38s ease-out}.mg-bal-clown.no{animation:clNo .5s}
+@keyframes clHop{40%{transform:translateX(-50%) translateY(-18%)}}@keyframes clNo{20%,60%{transform:translateX(-56%) rotate(-4deg)}40%,80%{transform:translateX(-44%) rotate(4deg)}}
 .mg-bal-tgt{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:2;background:rgba(14,18,44,.85);border:1px solid var(--gold);border-radius:999px;padding:4px 16px;font-size:1.1rem;color:#fff}
 .mg-bal-tgt b{color:var(--gold);font-size:1.6rem;margin-inline-start:6px}.mg-bal-tgt.flash{animation:tgtFlash .6s}
 @keyframes tgtFlash{50%{transform:translateX(-50%) scale(1.3);background:#f5c542;color:#000}}
@@ -1267,7 +1270,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v225';
+const APP_VERSION='v226';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -2964,7 +2967,7 @@ function mgAge(){return playerLevel(G.players[G.currentTurn])}
 function byAge(little,child,grown){const a=mgAge();return a===1?little:a===3?grown:child}
 function mgEl(id){return document.getElementById(id)}
 function mgLater(f,ms){const t=setTimeout(f,ms);MG.timers.push(t);return t}
-function mgClear(){MG.timers.forEach(clearTimeout);MG.timers=[];cancelAnimationFrame(MG.raf);if(MG.off)MG.off();MG.off=null}
+function mgClear(){retroStop();MG.timers.forEach(clearTimeout);MG.timers=[];cancelAnimationFrame(MG.raf);if(MG.off)MG.off();MG.off=null}
 function mgBuild(){
     let o=mgEl('mg');if(o)return o;
     o=document.createElement('div');o.id='mg';o.className='mg';o.innerHTML=`<div class="mg-box"><div class="mg-head"><span class="mg-title" id="mgTitle"></span><span class="mg-score" id="mgScore"></span><button type="button" class="mg-x" id="mgX" title="ביטול">✕</button></div>
@@ -2995,7 +2998,7 @@ function mgFinish(power,text,played){
         setTimeout(()=>{MG.open=false;MG.done=false;mgEl('mg').classList.remove('show');if(MG.onClose){MG.onClose();MG.onClose=null}resetSpinUI();refreshSpinUI()},2200);
         return}
     const area=mgEl('mgArea'),big=document.createElement('div');big.className='mg-big';big.textContent=text;area.appendChild(big);
-    playSfx(pick(power>.6?SFX.gimel:SFX.he),{vol:.5});
+    if(['maze','digger','tetris','donuts','balloons'].includes(MG.mode)&&getAudioCtx())(power>.55?SND.win:SND.lose)();else playSfx(pick(power>.6?SFX.gimel:SFX.he),{vol:.5});
     const mode=MG.mode;
     setTimeout(()=>{MG.open=false;MG.done=false;mgEl('mg').classList.remove('show');if(MG.onClose){MG.onClose();MG.onClose=null}
         if(RM.isPhone){rmPhoneSend(power,mode,text);return}
@@ -3214,27 +3217,101 @@ function mgMaze(area){
             if(v===3)emoji('🏺',x,y,cs*.62);else{g.fillStyle='#f5c542';g.beginPath();g.arc(x,y,cs*.11,0,7);g.fill()}});
         const lerp=(o,step)=>{const f=Math.min(1,(now-o.t)/step);return[ox+(o.pc+(o.c-o.pc)*f+.5)*cs,oy+(o.pr+(o.r-o.pr)*f+.5)*cs]};
         Gs.forEach(gq=>{const[x,y]=lerp(gq,GSTEP);emoji('🪖',x,y,cs*.7)});
-        const[x,y]=lerp(P,PSTEP);g.globalAlpha=now<P.safe?.5+.5*Math.sin(now/60):1;emoji('🔨',x,y,cs*.72);g.globalAlpha=1;
+        const[x,y]=lerp(P,PSTEP);g.globalAlpha=now<P.safe?.5+.5*Math.sin(now/60):1;
+        if(P.d[1])P.face=P.d[1]<0;const mv=P.d[0]||P.d[1],fr=mv?['dancer_boy','dancer_boy_a'][Math.floor(now/140)%2]:'dancer_boy';
+        if(drawSpr(g,fr,x,y+cs*.5,cs*1.12,P.face,mv?Math.sin(now/70)*.08:0))emoji('🔨',x+(P.face?-1:1)*cs*.34,y-cs*.2,cs*.38);else emoji('🔨',x,y,cs*.72);g.globalAlpha=1;
     };
     const tick=()=>{
         if(MG.done)return;const now=performance.now();
         if(running&&now-P.t>=PSTEP){P.t=now;
             if((P.want[0]||P.want[1])&&!wall(P.r+P.want[0],P.c+P.want[1]))P.d=P.want.slice();
             step(P,P.d[0],P.d[1]);
-            const k=P.r*C+P.c;if(dots.has(k)){const v=dots.get(k);dots.delete(k);oil+=v;playCoinSound();mgEl('mgScore').textContent='🫒 '+oil;
+            const k=P.r*C+P.c;if(dots.has(k)){const v=dots.get(k);dots.delete(k);oil+=v;(v===3?SND.power:SND.waka)();mgEl('mgScore').textContent='🫒 '+oil;
                 if(!dots.size)mgLater(()=>{if(!MG.done)end()},200)}}
         if(running)Gs.forEach(gq=>{if(now-gq.t>=GSTEP){gq.t=now;gq.d=ghostDir(gq);step(gq,gq.d[0],gq.d[1])}});
         if(running&&now>P.safe&&Gs.some(gq=>(gq.r===P.r&&gq.c===P.c)||(gq.r===P.pr&&gq.c===P.pc&&gq.pr===P.r&&gq.pc===P.c))){   // caught: a little oil spills, back to the middle
-            P.safe=now+1500;const sp=Math.min(oil,3);oil-=sp;lost+=sp;mgEl('mgScore').textContent='🫒 '+oil;playSfx(pick(SFX.click),{vol:.5,rate:.6});
+            P.safe=now+1500;const sp=Math.min(oil,3);oil-=sp;lost+=sp;mgEl('mgScore').textContent='🫒 '+oil;SND.caught();
             P.r=P.pr=4;P.c=P.pc=6;P.d=[0,0];P.want=[0,0]}
         draw(now);MG.raf2=requestAnimationFrame(tick)};
     const end=()=>{if(MG.done)return;running=false;cancelAnimationFrame(MG.raf2);
         mgFinish(Math.max(.15,Math.min(1,oil/NEED)),!dots.size?`🔨 כל השמן נאסף! 🫒 ${oil}`:`🔨 ${oil} טיפות שמן!`,oil>0)};
     draw(performance.now());
-    mgCountIn(area,'🔨 המכבי במבוך',()=>{running=true;t0=performance.now();P.t=t0;Gs.forEach(q=>q.t=t0+600);mgEl('mgScore').textContent='🫒 0';tick();
+    mgCountIn(area,'🔨 המכבי במבוך',()=>{running=true;SND.start();mgLater(()=>retroMusic('maze'),350);t0=performance.now();P.t=t0;Gs.forEach(q=>q.t=t0+600);mgEl('mgScore').textContent='🫒 0';tick();
         mgTimed(DUR,null,end)});
     const oldOff=MG.off;MG.off=()=>{oldOff&&oldOff();cancelAnimationFrame(MG.raf2);cv.removeEventListener('pointerdown',pd);cv.removeEventListener('pointerup',pu)};
 }
+
+// ══ 🕹️ RETRO: 8-bit sound effects and little tunes for the arcade mini-games (made live with WebAudio — no files).
+//    Follows the sound-effects switch. The tunes: original loops, and "Korobeiniki" (a Russian folk song) for the tetris.
+const RETRO={bus:null,mus:null,musT:null,waka:0,lastDig:0};
+function retroBus(){const ctx=getAudioCtx();if(!ctx)return null;
+    if(!RETRO.bus||RETRO.bus.context!==ctx){RETRO.bus=ctx.createGain();RETRO.bus.gain.value=.9;RETRO.bus.connect(ctx.destination)}return RETRO.bus}
+const NOTE=n=>{if(!n||n==='-')return 0;const m=/^([A-G])(#?)(\d)$/.exec(n);const i={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]?1:0);return 440*Math.pow(2,(i+12*(+m[3]+1)-69)/12)};
+// one beep: f → f2 (a slide), type, length, volume, start offset (s)
+function rtone(f,dur,o){const bus=retroBus();if(!bus||!f)return;o=o||{};const ctx=bus.context,t=ctx.currentTime+(o.at||0);
+    const os=ctx.createOscillator(),g=ctx.createGain();os.type=o.type||'square';os.frequency.setValueAtTime(f,t);
+    if(o.to)os.frequency.exponentialRampToValueAtTime(Math.max(20,o.to),t+dur);
+    if(o.vib){const l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=o.vib;lg.gain.value=f*.06;l.connect(lg);lg.connect(os.frequency);l.start(t);l.stop(t+dur)}
+    const v=(o.vol==null?.09:o.vol);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.setValueAtTime(v,t+Math.max(.005,dur-.03));g.gain.linearRampToValueAtTime(0,t+dur);
+    os.connect(g);g.connect(o.dest||bus);os.start(t);os.stop(t+dur+.02)}
+// a noise burst (digging, pops, thuds): filtered through lp (low-pass) or hp (high-pass)
+function rnoise(dur,o){const bus=retroBus();if(!bus)return;o=o||{};const ctx=bus.context,t=ctx.currentTime+(o.at||0);
+    const n=Math.ceil(ctx.sampleRate*dur),b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);let last=0;
+    for(let i=0;i<n;i++){last=o.crunch&&i%o.crunch?last:Math.random()*2-1;d[i]=last*(1-i/n)}
+    const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=b;f.type=o.hp?'highpass':'lowpass';f.frequency.value=o.hp||o.lp||2000;g.gain.value=o.vol==null?.25:o.vol;
+    s.connect(f);f.connect(g);g.connect(bus);s.start(t)}
+const arp=(notes,step,o)=>notes.forEach((n,i)=>rtone(NOTE(n),step*1.1,Object.assign({at:i*step},o)));
+const SND={
+    start:()=>arp(['C5','E5','G5','C6'],.07,{vol:.08}),
+    waka:()=>{RETRO.waka^=1;RETRO.waka?rtone(260,.09,{to:520,type:'triangle',vol:.22}):rtone(520,.09,{to:260,type:'triangle',vol:.22})},
+    power:()=>arp(['G5','C6','E6','G6','C7'],.045,{vol:.07}),
+    caught:()=>{rtone(900,.7,{to:110,vol:.09,vib:16});rtone(196,.08,{at:.78,vol:.09});rtone(196,.08,{at:.9,vol:.09})},
+    dig:()=>{const n=performance.now();if(n-RETRO.lastDig<70)return;RETRO.lastDig=n;rnoise(.05,{lp:700,vol:.3,crunch:6})},
+    coin:()=>{rtone(NOTE('B5'),.07,{vol:.08});rtone(NOTE('E6'),.22,{at:.07,vol:.08})},
+    wobble:()=>rtone(110,.35,{vib:22,vol:.07,type:'square'}),
+    rockFall:()=>rtone(1400,.4,{to:250,type:'square',vol:.05}),
+    thud:()=>{rnoise(.12,{lp:180,vol:.55});rtone(70,.12,{to:40,type:'sine',vol:.3})},
+    move:()=>rtone(1500,.02,{vol:.03}),
+    rotate:()=>rtone(700,.06,{to:1300,vol:.06}),
+    land:()=>{rnoise(.06,{lp:400,vol:.3});rtone(140,.06,{to:90,type:'triangle',vol:.15})},
+    lines:n=>arp(n>=4?['C5','E5','G5','C6','E6','G6','C7']:n>=2?['C5','E5','G5','C6','E6']:['C5','E5','G5','C6'],.05,{vol:.08}),
+    boing:()=>rtone(330,.13,{to:780,type:'sine',vol:.25}),
+    sparkle:()=>arp(['E6','G6','B6','E7'],.04,{vol:.06,type:'triangle'}),
+    buzz:()=>{rtone(110,.28,{type:'sawtooth',vol:.08,vib:30});rnoise(.1,{lp:600,vol:.15})},
+    pop:()=>{rnoise(.07,{hp:900,vol:.45});rtone(900,.05,{to:1800,vol:.05})},
+    wrong:()=>{rtone(196,.12,{type:'sawtooth',vol:.07});rtone(147,.2,{at:.12,type:'sawtooth',vol:.07})},
+    newTarget:()=>{rtone(NOTE('A5'),.08,{vol:.06,type:'triangle'});rtone(NOTE('E6'),.16,{at:.08,vol:.06,type:'triangle'})},
+    win:()=>arp(['C5','E5','G5','C6','G5','C6'],.09,{vol:.08}),
+    lose:()=>arp(['G4','F#4','F4','E4'],.14,{vol:.07,type:'triangle'})
+};
+// ── tunes: [lead, bass] — notes with lengths in eighths ("E5:2"), '-' = rest ──
+const TUNES={
+    maze:{step:.115,lead:'C5 E5 G5 E5 C6 G5 E5 G5 F5 A5 C6 A5 F5 C5 A4 C5 G4 B4 D5 G5 F5 D5 B4 D5 C5 E5 G5 C6 G5 E5 C5 -',
+          bass:'C3:2 G2:2 C3:2 G2:2 F2:2 C3:2 F2:2 C3:2 G2:2 D3:2 G2:2 D3:2 C3:2 G2:2 C3:4'},
+    digger:{step:.12,lead:'A4 A4 C5 A4 E5 A4 D5 C5 G4 G4 B4 G4 D5 G4 C5 B4 F4 F4 A4 F4 C5 F4 B4 A4 E4 G#4 B4 E5 D5 B4 G#4 B4',
+          bass:'A2:2 A3:2 A2:2 A3:2 G2:2 G3:2 G2:2 G3:2 F2:2 F3:2 F2:2 F3:2 E2:2 E3:2 E2:2 E3:2'},
+    tetris:{step:.135,lead:'E5:2 B4 C5 D5:2 C5 B4 A4:2 A4 C5 E5:2 D5 C5 B4:3 C5 D5:2 E5:2 C5:2 A4:2 A4:2 -:2 - D5:2 F5 A5:2 G5 F5 E5:3 C5 E5:2 D5 C5 B4:2 B4 C5 D5:2 E5:2 C5:2 A4:2 A4:2 -:2',
+          bass:'E2 E3 E2 E3 E2 E3 E2 E3 A2 A3 A2 A3 A2 A3 A2 A3 G#2 G#3 G#2 G#3 E2 E3 E2 E3 A2 A3 A2 A3 A2 A3 B2 C3 D3 D2 D3 D2 D3 D2 D3 D2 C3 C2 C3 C2 C3 C2 C3 C2 B1 B2 B1 B2 E2 E3 E2 E3 A2 A3 A2 A3 A2:4'}
+};
+const parseTune=s=>s.split(/\s+/).map(t=>{const[n,l]=t.split(':');return[n,+(l||1)]});
+function retroMusic(name){
+    retroStop();const bus=retroBus();if(!bus)return;if(typeof TUNE!=='undefined'&&TUNE.playing)return;   // (a song is already playing)
+    const T=TUNES[name];if(!T)return;const ctx=bus.context,g=ctx.createGain();g.gain.value=.55;g.connect(bus);RETRO.mus=g;
+    const parts=[parseTune(T.lead),parseTune(T.bass)],len=parts[0].reduce((s,x)=>s+x[1],0);
+    let t0=ctx.currentTime+.08;
+    const sched=()=>{if(RETRO.mus!==g)return;
+        parts.forEach((p,pi)=>{let at=0;p.forEach(([n,l])=>{const f=NOTE(n);if(f)rtone(f,l*T.step*.92,{at:t0-ctx.currentTime+at*T.step,vol:pi?.07:.045,type:pi?'triangle':'square',dest:g});at+=l})});
+        t0+=len*T.step;RETRO.musT=setTimeout(sched,Math.max(50,(t0-ctx.currentTime-.4)*1000))};
+    sched();
+}
+function retroStop(){clearTimeout(RETRO.musT);if(RETRO.mus){const g=RETRO.mus;RETRO.mus=null;try{g.gain.setTargetAtTime(0,g.context.currentTime,.03);setTimeout(()=>g.disconnect(),300)}catch(e){}}}
+// ── the family characters inside the games (the clowns, the children, the hasid) ──
+const SPR={};
+function sprite(name){if(!SPR[name]){const i=new Image();i.src=name+'.webp';SPR[name]=i}return SPR[name]}
+['duo_short_open','duo_short_step','duo_short_bump','duo_tall_open','duo_tall_step','duo_tall_bump','dancer_boy','dancer_boy_a','dancer_boy_c','hasid_pose1','hasid_pose2','hasid_pose3','hasid_hop_r','hasid_kick_r','dancer_girl','dancer_girl_a','dancer_girl_b'].forEach(n=>setTimeout(()=>sprite(n),3000));
+// draw a sprite standing with its feet at (x, footY), h tall; flip = facing left; rot = a little waddle (radians)
+function drawSpr(g,name,x,footY,h,flip,rot){const im=sprite(name);if(!im.complete||!im.naturalWidth)return false;
+    const w=h*im.naturalWidth/im.naturalHeight;g.save();g.translate(x,footY);if(rot)g.rotate(rot);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h,w,h);g.restore();return true}
 
 // ── shared: a canvas that fills the mini-game area ──
 function mgCanvas(area,cls){
@@ -3274,7 +3351,9 @@ function mgDigger(area){
         item.forEach((v,k)=>{const r=Math.floor(k/C),c=k%C;emoji(v==='c'?'🪙':'🪨',ox+(c+.5)*cs,oy+(r+.5)*cs,cs*.72)});
         falling.forEach(f=>emoji('🪨',ox+(f.c+.5)*cs,oy+(f.y+.5)*cs,cs*.72));
         const fr=Math.min(1,(now-P.t)/STEP),x=ox+(P.pc+(P.c-P.pc)*fr+.5)*cs,y=oy+(P.pr+(P.r-P.pr)*fr+.5)*cs;
-        g.globalAlpha=now<P.safe?.5+.5*Math.sin(now/60):1;emoji('⛏️',x,y,cs*.75);g.globalAlpha=1;
+        g.globalAlpha=now<P.safe?.5+.5*Math.sin(now/60):1;
+        if(P.c!==P.pc)P.face=P.c<P.pc;const mv=fr<1&&(P.c!==P.pc||P.r!==P.pr),spr=now<(P.joy||0)?'duo_short_bump':mv?['duo_short_open','duo_short_step'][Math.floor(now/120)%2]:'duo_short_open';
+        if(drawSpr(g,spr,x,y+cs*.5,cs*1.05,P.face,mv?Math.sin(now/60)*.07:0)){const sw=Math.sin(now/(mv?55:200))*.5;g.save();g.translate(x+(P.face?-1:1)*cs*.36,y-cs*.05);g.rotate((P.face?1:-1)*(.3+sw));emoji('⛏️',0,0,cs*.42);g.restore()}else emoji('⛏️',x,y,cs*.75);g.globalAlpha=1;
     };
     const tick=()=>{
         if(MG.done)return;const now=performance.now();
@@ -3282,19 +3361,19 @@ function mgDigger(area){
             let d=keyDir;if(!d&&want){const dr=want[0]-P.r,dc=want[1]-P.c;if(dr||dc)d=Math.abs(dc)>=Math.abs(dr)?[0,Math.sign(dc)]:[Math.sign(dr),0]}
             P.pr=P.r;P.pc=P.c;P.t=now;
             if(d){const r=P.r+d[0],c=P.c+d[1];
-                if(r>=0&&r<R&&c>=0&&c<C&&item.get(r*C+c)!=='r'){P.r=r;P.c=c;if(E[r][c]){E[r][c]=0;playSfx(pick(SFX.tick),{vol:.12,rate:.7})}
-                    if(item.get(r*C+c)==='c'){item.delete(r*C+c);got++;playCoinSound();mgEl('mgScore').textContent='🪙 '+got}}}
+                if(r>=0&&r<R&&c>=0&&c<C&&item.get(r*C+c)!=='r'){P.r=r;P.c=c;if(E[r][c]){E[r][c]=0;SND.dig()}
+                    if(item.get(r*C+c)==='c'){item.delete(r*C+c);got++;SND.coin();P.joy=now+350;mgEl('mgScore').textContent='🪙 '+got}}}
             // a stone with nothing under it starts to fall
-            item.forEach((v,k)=>{if(v!=='r')return;const r=Math.floor(k/C),c=k%C;if(r<R-1&&!E[r+1][c]&&!item.has((r+1)*C+c)){item.delete(k);falling.push({c,y:r,t:now+350})}});
+            item.forEach((v,k)=>{if(v!=='r')return;const r=Math.floor(k/C),c=k%C;if(r<R-1&&!E[r+1][c]&&!item.has((r+1)*C+c)){item.delete(k);falling.push({c,y:r,t:now+350});SND.wobble()}});
         }
-        for(let i=falling.length-1;i>=0;i--){const f=falling[i];if(now<f.t)continue;f.y+=.25;
+        for(let i=falling.length-1;i>=0;i--){const f=falling[i];if(now<f.t)continue;if(!f.snd){f.snd=1;SND.rockFall()}f.y+=.25;
             const r=Math.floor(f.y+.75);
-            if(running&&now>P.safe&&f.c===P.c&&Math.abs(f.y-P.r)<.6){P.safe=now+1500;const sp=Math.min(got,2);got-=sp;mgEl('mgScore').textContent='🪙 '+got;playSfx(pick(SFX.click),{vol:.5,rate:.5});P.r=P.pr=0;P.c=P.pc=6}
-            if(r>=R-1||E[r+1]?.[f.c]||item.has((r+1)*C+f.c)){falling.splice(i,1);const k=Math.min(R-1,r)*C+f.c;if(!item.has(k))item.set(k,'r');playSfx(pick(SFX.click),{vol:.35,rate:.4})}}
+            if(running&&now>P.safe&&f.c===P.c&&Math.abs(f.y-P.r)<.6){P.safe=now+1500;const sp=Math.min(got,2);got-=sp;mgEl('mgScore').textContent='🪙 '+got;SND.caught();P.r=P.pr=0;P.c=P.pc=6}
+            if(r>=R-1||E[r+1]?.[f.c]||item.has((r+1)*C+f.c)){falling.splice(i,1);const k=Math.min(R-1,r)*C+f.c;if(!item.has(k))item.set(k,'r');SND.thud()}}
         draw(now);MG.raf2=requestAnimationFrame(tick)};
     const end=()=>{if(MG.done)return;running=false;cancelAnimationFrame(MG.raf2);mgFinish(Math.max(.15,Math.min(1,got/NEED)),`⛏️ ${got} מטבעות מהמנהרות!`,got>0)};
     draw(performance.now());
-    mgCountIn(area,'⛏️ חופר המנהרות',()=>{running=true;P.t=performance.now();mgEl('mgScore').textContent='🪙 0';tick();mgTimed(DUR,null,end)});
+    mgCountIn(area,'⛏️ חופר המנהרות',()=>{running=true;SND.start();mgLater(()=>retroMusic('digger'),350);P.t=performance.now();mgEl('mgScore').textContent='🪙 0';tick();mgTimed(DUR,null,end)});
     const o=MG.off;MG.off=()=>{o&&o();cancelAnimationFrame(MG.raf2)};
 }
 
@@ -3305,14 +3384,14 @@ function mgTetris(area){
     const {cv,g,W,H}=mgCanvas(area,'mg-tet');const cs=Math.floor(Math.min((H-30)/(R+.4),(W*.6)/C)),wall=Math.max(8,Math.round(cs*.4)),ox=Math.floor((W-cs*C)/2),oy=Math.floor((H-cs*R-wall)/2)+2;
     const SH=[[[0,0],[1,0],[2,0],[3,0]],[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[2,0],[1,1]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[1,0],[2,0],[0,1]],[[1,0],[2,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]]];
     const COL=['#4fc3f7','#f5c542','#ba68c8','#ff8a65','#64b5f6','#81c784','#e57373'];
-    const B=Array.from({length:R},()=>Array(C).fill(-1));let cur=null,score=0,lines=0,running=false,fast=false,lastFall=0;
+    const B=Array.from({length:R},()=>Array(C).fill(-1));let cheer=0,lastX=null,cur=null,score=0,lines=0,running=false,fast=false,lastFall=0;
     const fits=(cells,x,y)=>cells.every(([a,b])=>{const c=x+a,r=y+b;return c>=0&&c<C&&r<R&&(r<0||B[r][c]<0)});
     const spawn=()=>{const i=Math.floor(Math.random()*SH.length);cur={i,cells:SH[i].map(p=>p.slice()),x:Math.floor(C/2)-1,y:-1};if(!fits(cur.cells,cur.x,cur.y+1)){B.forEach(r=>r.fill(-1))}};
-    const rot=()=>{if(!cur||cur.i===1)return;const n=cur.cells.map(([a,b])=>[1-b+1,a]);for(const dx of [0,-1,1,-2,2])if(fits(n,cur.x+dx,cur.y)){cur.cells=n;cur.x+=dx;playSfx(pick(SFX.tick),{vol:.25,rate:1.4});return}};
+    const rot=()=>{if(!cur||cur.i===1)return;const n=cur.cells.map(([a,b])=>[1-b+1,a]);for(const dx of [0,-1,1,-2,2])if(fits(n,cur.x+dx,cur.y)){cur.cells=n;cur.x+=dx;SND.rotate();return}};
     const move=dx=>{if(cur&&fits(cur.cells,cur.x+dx,cur.y))cur.x+=dx};
     const land=()=>{cur.cells.forEach(([a,b])=>{const r=cur.y+b,c=cur.x+a;if(r>=0)B[r][c]=cur.i});score+=1;
         let cl=0;for(let r=R-1;r>=0;r--)if(B[r].every(v=>v>=0)){B.splice(r,1);B.unshift(Array(C).fill(-1));cl++;r++}
-        if(cl){lines+=cl;score+=cl*cl*6;playCoinSound()}else playSfx(pick(SFX.click),{vol:.3,rate:.9});
+        if(cl){lines+=cl;score+=cl*cl*6;SND.lines(cl);cheer=performance.now()+900+cl*500}else SND.land();
         mgEl('mgScore').textContent=`🧱 ${score}${lines?` · ${lines} שורות`:''}`;spawn()};
     mgEl('mgFoot').textContent=IS_TOUCH?'גוררים ימינה-שמאלה · הקשה = סיבוב · גרירה למטה = נפילה מהירה':'העכבר מזיז · לחיצה = סיבוב · גלגלת / להחזיק לחוץ = למטה מהר · חיצים · רווח = עד למטה';
     let downT=0,downY=0,moved=false;
@@ -3336,6 +3415,12 @@ function mgTetris(area){
         g.strokeStyle='rgba(255,255,255,.07)';for(let c=1;c<C;c++){g.beginPath();g.moveTo(ox+c*cs,oy);g.lineTo(ox+c*cs,oy+cs*R);g.stroke()}for(let r=1;r<R;r++){g.beginPath();g.moveTo(ox,oy+r*cs);g.lineTo(ox+cs*C,oy+r*cs);g.stroke()}
         const box=(c,r,i)=>{if(r<0)return;g.fillStyle=COL[i];g.fillRect(ox+c*cs+1,oy+r*cs+1,cs-2,cs-2);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(ox+c*cs+2,oy+r*cs+2,cs-4,cs*.25)};
         for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(B[r][c]>=0)box(c,r,B[r][c]);
+        // the hasid (right) and the girl (left) beside the well: a gentle sway — and a real dance when a row is filled
+        const now=performance.now(),side=ox-wall-6,ch=Math.min(cs*R*.6,(side-10)/.72),fy=oy+cs*R+wall;
+        if(ch>55){const on=now<cheer,k=Math.floor(now/(on?170:650));
+            drawSpr(g,on?['hasid_hop_r','hasid_kick_r','hasid_pose2','hasid_pose3'][k%4]:['hasid_pose1','hasid_pose3'][k%2],ox+cs*C+wall+side/2,fy-(on&&k%2===0?ch*.08:0),ch,false,0);
+            drawSpr(g,on?['dancer_girl_a','dancer_girl_b'][k%2]:'dancer_girl',ox-wall-side/2,fy-(on&&k%2===1?ch*.08:0),ch*.88,true,on?Math.sin(now/90)*.1:0)}
+        if(cur&&lastX!==null&&cur.x!==lastX)SND.move();lastX=cur?cur.x:null;
         if(cur){let gy=cur.y;while(fits(cur.cells,cur.x,gy+1))gy++;g.globalAlpha=.18;cur.cells.forEach(([a,b])=>box(cur.x+a,gy+b,cur.i));g.globalAlpha=1;cur.cells.forEach(([a,b])=>box(cur.x+a,cur.y+b,cur.i))}
     };
     const tick=()=>{if(MG.done)return;const now=performance.now();
@@ -3343,7 +3428,7 @@ function mgTetris(area){
         draw();MG.raf2=requestAnimationFrame(tick)};
     const end=()=>{if(MG.done)return;running=false;cancelAnimationFrame(MG.raf2);mgFinish(Math.max(.15,Math.min(1,score/NEED)),lines?`🧱 ${lines} שורות מלאות! (${score} נקודות)`:`🧱 ${score} נקודות`,score>0)};
     spawn();draw();
-    mgCountIn(area,'🧱 טטריס',()=>{running=true;lastFall=performance.now();mgEl('mgScore').textContent='🧱 0';tick();mgTimed(DUR,null,end)});
+    mgCountIn(area,'🧱 טטריס',()=>{running=true;SND.start();mgLater(()=>retroMusic('tetris'),350);lastFall=performance.now();mgEl('mgScore').textContent='🧱 0';tick();mgTimed(DUR,null,end)});
     const o=MG.off;MG.off=()=>{o&&o();cancelAnimationFrame(MG.raf2)};
 }
 
@@ -3351,7 +3436,7 @@ function mgTetris(area){
 //    a golden one is worth 3; the burnt ones — don't catch! 12 seconds ──
 function mgDonuts(area){
     const DUR=12000*mgLen(),NEED=mgNeed(byAge(10,15,20));
-    const {cv,g,W,H,emoji}=mgCanvas(area,'mg-don');const pw=Math.max(70,W*byAge(.24,.19,.15)),py=H-38;let px=W/2,score=0,running=false,last=0,keyV=0;
+    const {cv,g,W,H,emoji}=mgCanvas(area,'mg-don');const pw=Math.max(70,W*byAge(.24,.19,.15)),CH=Math.min(H*.42,200),py=H-CH-2;let joy=0,shake=0,lastPx=0,mvT=0,px=W/2,score=0,running=false,last=0,keyV=0;
     const items=[];
     mgEl('mgFoot').textContent=IS_TOUCH?'הזיזו את הצלחת עם האצבע — תפסו סופגניות, לא את השרופות!':'הזיזו את הצלחת עם העכבר (או חיצים) — תפסו סופגניות, לא את השרופות!';
     const setX=e=>{const b=cv.getBoundingClientRect();px=Math.max(pw/2,Math.min(W-pw/2,e.clientX-b.left))};
@@ -3362,19 +3447,23 @@ function mgDonuts(area){
     const draw=()=>{g.clearRect(0,0,W,H);
         items.forEach(it=>{g.save();g.translate(it.x,it.y);g.rotate(it.rot);if(it.k==='burnt')g.filter='brightness(.35) sepia(1)';emoji('🍩',0,0,34);g.filter='none';if(it.k==='gold'){g.globalCompositeOperation='source-atop';}g.restore();
             if(it.k==='gold'){emoji('✨',it.x+14,it.y-14,16)}});
-        g.fillStyle='#e8eef8';g.beginPath();g.ellipse(px,py,pw/2,12,0,0,7);g.fill();g.fillStyle='#b8c4d8';g.beginPath();g.ellipse(px,py+4,pw/2-10,6,0,0,7);g.fill()};
+        const now=performance.now();if(Math.abs(px-lastPx)>.5){mvT=now+120;dir=px<lastPx}lastPx=px;const mv=now<mvT;
+        const spr=now<joy?'duo_tall_bump':mv?['duo_tall_open','duo_tall_step'][Math.floor(now/130)%2]:'duo_tall_open',sx=now<shake?Math.sin(now/25)*5:0,bob=now<joy?-6:0;
+        drawSpr(g,spr,px+sx,H-2+bob,CH,dir,mv?Math.sin(now/80)*.05:0);
+        g.fillStyle='#e8eef8';g.beginPath();g.ellipse(px+sx,py+bob,pw/2,12,0,0,7);g.fill();g.fillStyle='#b8c4d8';g.beginPath();g.ellipse(px+sx,py+4+bob,pw/2-10,6,0,0,7);g.fill()};
+    let dir=false;
     const tick=t=>{if(MG.done)return;const now=performance.now(),dt=Math.min(.05,(now-(last||now))/1000);last=now;
         if(running){px=Math.max(pw/2,Math.min(W-pw/2,px+keyV*W*.9*dt));
             for(let i=items.length-1;i>=0;i--){const it=items[i];it.y+=it.v*dt;it.rot+=dt*2;
                 if(it.y>py-14&&it.y<py+10&&Math.abs(it.x-px)<pw/2+6){items.splice(i,1);
-                    if(it.k==='burnt'){score=Math.max(0,score-2);playSfx(pick(SFX.click),{vol:.5,rate:.5});floatText(cv,'🔥 שרופה! -2','minus')}
-                    else{score+=it.k==='gold'?3:1;playCoinSound()}
+                    if(it.k==='burnt'){score=Math.max(0,score-2);SND.buzz();shake=now+450;floatText(cv,'🔥 שרופה! -2','minus')}
+                    else{score+=it.k==='gold'?3:1;(it.k==='gold'?SND.sparkle:SND.boing)();joy=now+260}
                     mgEl('mgScore').textContent='🍩 '+score}
                 else if(it.y>H+30)items.splice(i,1)}}
         draw();MG.raf2=requestAnimationFrame(tick)};
     const end=()=>{if(MG.done)return;running=false;cancelAnimationFrame(MG.raf2);mgFinish(Math.max(.15,Math.min(1,score/NEED)),`🍩 ${score} סופגניות בצלחת!`,score>0)};
     draw();
-    mgCountIn(area,'🍩 צלחת הסופגניות',()=>{running=true;mgEl('mgScore').textContent='🍩 0';const sp=()=>{if(MG.done||!running)return;spawn();mgLater(sp,byAge(620,520,430)+Math.random()*200)};sp();tick();mgTimed(DUR,null,end)});
+    mgCountIn(area,'🍩 צלחת הסופגניות',()=>{running=true;SND.start();mgEl('mgScore').textContent='🍩 0';const sp=()=>{if(MG.done||!running)return;spawn();mgLater(sp,byAge(620,520,430)+Math.random()*200)};sp();tick();mgTimed(DUR,null,end)});
     const o=MG.off;MG.off=()=>{o&&o();cancelAnimationFrame(MG.raf2)};
 }
 
@@ -3383,6 +3472,8 @@ function mgBalloons(area){
     const DUR=15000*mgLen(),NEED=mgNeed(byAge(7,11,15)),SET=['נ','ג','ה','פ'],COLS=['#e57373','#64b5f6','#81c784','#ffb74d','#ba68c8','#4dd0e1'];
     let target=SET[Math.floor(Math.random()*4)],score=0,hits=0,running=false;
     const tgt=document.createElement('div');tgt.className='mg-bal-tgt';area.appendChild(tgt);
+    const clown=document.createElement('img');clown.className='mg-bal-clown';clown.src='duo_short_open.webp';clown.alt='';area.appendChild(clown);
+    const pose=(src,cls,ms)=>{clown.src=src+'.webp';clown.classList.remove('hop','no');void clown.offsetWidth;if(cls)clown.classList.add(cls);clearTimeout(clown._t);clown._t=setTimeout(()=>{clown.src='duo_short_open.webp';clown.classList.remove('hop','no')},ms)};
     const showT=()=>{tgt.innerHTML=`${G2('פוצץ','פוצצי')} רק: <b>${target}</b>`};showT();
     mgEl('mgFoot').textContent=IS_TOUCH?'הקישו על הבלונים עם האות שלמעלה — האות מתחלפת!':'לחצו על הבלונים עם האות שלמעלה — האות מתחלפת!';
     const spawn=()=>{if(MG.done||!running)return;
@@ -3390,11 +3481,11 @@ function mgBalloons(area){
         const sz=byAge(86,74,64);b.style.cssText=`left:${8+Math.random()*(area.clientWidth-sz-16)}px;width:${sz}px;height:${sz*1.2}px;background:${COLS[Math.floor(Math.random()*COLS.length)]};animation-duration:${byAge(5.2,4.4,3.6)+Math.random()}s`;
         b.innerHTML=`<span>${L}</span>`;
         b.addEventListener('pointerdown',e=>{e.preventDefault();if(b.dataset.pop||MG.done)return;b.dataset.pop=1;b.classList.add('pop');
-            if(b.dataset.l===target){score++;hits++;playCoinSound();if(hits%3===0){let n;do{n=SET[Math.floor(Math.random()*4)]}while(n===target);target=n;showT();tgt.classList.remove('flash');void tgt.offsetWidth;tgt.classList.add('flash')}}
-            else{score=Math.max(0,score-1);playSfx(pick(SFX.click),{vol:.45,rate:.6})}
+            if(b.dataset.l===target){score++;hits++;SND.pop();pose('duo_short_bump','hop',380);if(hits%3===0){let n;do{n=SET[Math.floor(Math.random()*4)]}while(n===target);target=n;showT();SND.newTarget();tgt.classList.remove('flash');void tgt.offsetWidth;tgt.classList.add('flash')}}
+            else{score=Math.max(0,score-1);SND.pop();SND.wrong();pose('duo_short_step','no',500)}
             mgEl('mgScore').textContent='🎈 '+score;setTimeout(()=>b.remove(),260)});
         b.addEventListener('animationend',()=>b.remove());area.appendChild(b);mgLater(spawn,byAge(560,470,400)+Math.random()*150)};
-    mgCountIn(area,'🎈 בלוני אותיות',()=>{running=true;mgEl('mgScore').textContent='🎈 0';spawn();
+    mgCountIn(area,'🎈 בלוני אותיות',()=>{running=true;SND.start();mgEl('mgScore').textContent='🎈 0';spawn();
         mgTimed(DUR,null,()=>{running=false;mgFinish(Math.max(.15,Math.min(1,score/NEED)),`🎈 ${score} בלונים נכונים!`,hits>0)})});
 }
 
