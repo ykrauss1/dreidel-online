@@ -350,6 +350,7 @@ button,.mode-card,.tab-btn{touch-action:manipulation;-webkit-tap-highlight-color
 .dance-fig.on{opacity:1}
 .fig-over{filter:none;transition:none!important}
 .duo-fig{z-index:7;transition:opacity .35s}
+.jug-it{position:absolute;bottom:0;left:50%;z-index:8;opacity:0;pointer-events:none;line-height:1;width:auto;transition:opacity .25s;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}.jug-it.on{opacity:1}
 .duo-img{height:100%;width:auto;display:block}
 /* on the kippah: a little flag and a lit candle (they take turns; on the way out the candle goes out in a puff of smoke) */
 .duo-hat{position:absolute;width:0;height:0;transform-origin:0 0}
@@ -1270,7 +1271,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v226';
+const APP_VERSION='v227';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -3308,7 +3309,7 @@ function retroStop(){clearTimeout(RETRO.musT);if(RETRO.mus){const g=RETRO.mus;RE
 // ── the family characters inside the games (the clowns, the children, the hasid) ──
 const SPR={};
 function sprite(name){if(!SPR[name]){const i=new Image();i.src=name+'.webp';SPR[name]=i}return SPR[name]}
-['duo_short_open','duo_short_step','duo_short_bump','duo_tall_open','duo_tall_step','duo_tall_bump','dancer_boy','dancer_boy_a','dancer_boy_c','hasid_pose1','hasid_pose2','hasid_pose3','hasid_hop_r','hasid_kick_r','dancer_girl','dancer_girl_a','dancer_girl_b'].forEach(n=>setTimeout(()=>sprite(n),3000));
+['duo_short_open','duo_short_step','duo_short_bump','duo_tall_open','duo_tall_step','duo_tall_bump','dancer_boy','dancer_boy_a','dancer_boy_c','dancer_girl','dancer_girl_a','dancer_girl_b'].forEach(n=>setTimeout(()=>sprite(n),3000));
 // draw a sprite standing with its feet at (x, footY), h tall; flip = facing left; rot = a little waddle (radians)
 function drawSpr(g,name,x,footY,h,flip,rot){const im=sprite(name);if(!im.complete||!im.naturalWidth)return false;
     const w=h*im.naturalWidth/im.naturalHeight;g.save();g.translate(x,footY);if(rot)g.rotate(rot);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h,w,h);g.restore();return true}
@@ -3415,11 +3416,11 @@ function mgTetris(area){
         g.strokeStyle='rgba(255,255,255,.07)';for(let c=1;c<C;c++){g.beginPath();g.moveTo(ox+c*cs,oy);g.lineTo(ox+c*cs,oy+cs*R);g.stroke()}for(let r=1;r<R;r++){g.beginPath();g.moveTo(ox,oy+r*cs);g.lineTo(ox+cs*C,oy+r*cs);g.stroke()}
         const box=(c,r,i)=>{if(r<0)return;g.fillStyle=COL[i];g.fillRect(ox+c*cs+1,oy+r*cs+1,cs-2,cs-2);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(ox+c*cs+2,oy+r*cs+2,cs-4,cs*.25)};
         for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(B[r][c]>=0)box(c,r,B[r][c]);
-        // the hasid (right) and the girl (left) beside the well: a gentle sway — and a real dance when a row is filled
-        const now=performance.now(),side=ox-wall-6,ch=Math.min(cs*R*.6,(side-10)/.72),fy=oy+cs*R+wall;
+        // the boy (right) and the girl (left) beside the well: a gentle sway — and a real dance when a row is filled
+        const now=performance.now(),side=ox-wall-6,ch=Math.min(cs*R*.6,(side-10)/.7),fy=oy+cs*R+wall;
         if(ch>55){const on=now<cheer,k=Math.floor(now/(on?170:650));
-            drawSpr(g,on?['hasid_hop_r','hasid_kick_r','hasid_pose2','hasid_pose3'][k%4]:['hasid_pose1','hasid_pose3'][k%2],ox+cs*C+wall+side/2,fy-(on&&k%2===0?ch*.08:0),ch,false,0);
-            drawSpr(g,on?['dancer_girl_a','dancer_girl_b'][k%2]:'dancer_girl',ox-wall-side/2,fy-(on&&k%2===1?ch*.08:0),ch*.88,true,on?Math.sin(now/90)*.1:0)}
+            drawSpr(g,on?['dancer_boy_a','dancer_boy_c','dancer_boy_a','dancer_boy'][k%4]:'dancer_boy',ox+cs*C+wall+side/2,fy-(on&&k%2===0?ch*.08:0),ch*.9,false,on?-Math.sin(now/90)*.1:Math.sin(now/600)*.03);
+            drawSpr(g,on?['dancer_girl_a','dancer_girl_b'][k%2]:'dancer_girl',ox-wall-side/2,fy-(on&&k%2===1?ch*.08:0),ch*.88,true,on?Math.sin(now/90)*.1:-Math.sin(now/600)*.03)}
         if(cur&&lastX!==null&&cur.x!==lastX)SND.move();lastX=cur?cur.x:null;
         if(cur){let gy=cur.y;while(fits(cur.cells,cur.x,gy+1))gy++;g.globalAlpha=.18;cur.cells.forEach(([a,b])=>box(cur.x+a,gy+b,cur.i));g.globalAlpha=1;cur.cells.forEach(([a,b])=>box(cur.x+a,cur.y+b,cur.i))}
     };
@@ -4301,6 +4302,24 @@ document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closes
     DANCERS_OFF=o;try{localStorage.setItem('dreidel_dancers_off',JSON.stringify(o))}catch(e){}});
 setTimeout(dancersUI,0);
 const DUOS={tall:{h:265},short:{h:183}};
+let DUO_FORCE=null,TWIRL_FORCE=false;                                       // (for trying a number: 'juggle' / 'ride' / 'side')
+function juggleDraw(T,D,n,ph){
+    const wrap=document.querySelector('.dreidel-wrap');if(!wrap)return;
+    let its=juggleDraw.its;if(!its||!its[0].isConnected){its=juggleDraw.its=[];
+        for(let i=0;i<6;i++){const e=document.createElement(i<3?'span':'img');e.className='jug-it';if(i<3)e.textContent='🍩';else{e.src='dreidel.webp';e.alt=''}wrap.appendChild(e);its.push(e)}}
+    const on=T>=7&&T<18.4;
+    its.forEach(e=>{if(e.classList.contains('on')!==on)e.classList.toggle('on',on)});if(!on)return;
+    const a=D.tall,b=D.short,beat=n+ph,sz=a.jH*.11;
+    const hand=(f,s)=>[f.jx+s*f.jw*.44,f.jy-f.jH*(f===a?.58:.5)];      // (the open arms: the hands far out, at chest height)
+    const place=(e,x,y,r)=>{e.style.fontSize=sz.toFixed(1)+'px';e.style.height=(e.tagName==='IMG'?sz*1.9:sz).toFixed(1)+'px';e.style.transform=`translate(calc(-50% + ${x.toFixed(1)}px),${(y+sz/2).toFixed(1)}px) rotate(${r.toFixed(0)}deg)`};
+    if(T<12.5){                                                                 // each his own cascade: hand to hand, high over the head
+        its.forEach((e,i)=>{const f=i<3?a:b,u=((beat*.5+(i%3)/3)%1+1)%1,v=u<.5?u*2:(u-.5)*2,L=hand(f,-1),Rr=hand(f,1),[x0,y0]=u<.5?L:Rr,[x1,y1]=u<.5?Rr:L;
+            place(e,x0+(x1-x0)*v,y0+(y1-y0)*v-f.jH*.42*4*v*(1-v),beat*200+i*60)})}
+    else{                                                                       // over to each other — a high rainbow, all six in the air
+        const s=Math.sign(b.jx-a.jx)||1,A=hand(a,s),B=hand(b,-s);
+        its.forEach((e,i)=>{const u=((beat*.42+i/6)%1+1)%1,v=u<.5?u*2:(u-.5)*2,[x0,y0]=u<.5?A:B,[x1,y1]=u<.5?B:A;
+            place(e,x0+(x1-x0)*v,y0+(y1-y0)*v-a.jH*(u<.5?.55:.4)*4*v*(1-v),beat*240+i*50)})}
+}
 const DUO_KIP={"tall_step": {"x": 49.1, "y": 0.34, "a": -10.9}, "tall_open": {"x": 48.94, "y": 0.28, "a": -3.1}, "tall_bump": {"x": 24.46, "y": 4.74, "a": -28.2}, "short_step": {"x": 51.54, "y": 0.49, "a": -2.7}, "short_open": {"x": 49.5, "y": 0.46, "a": -2.5}, "short_bump": {"x": 40.93, "y": 0.36, "a": -13.4}};                // where each picture's kippah top is (% of the picture) and its tilt
 for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','bump']){const im=new Image();im.src='duo_'+k+'_'+v+'.webp';DUOS[k].img[v]=im}}
 (function dancersLoop(){
@@ -4335,7 +4354,8 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         loop.per=per;
         const ci=n-(loop.chg??-99),allTurn=ci>=0&&ci<2?Math.min(3,Math.floor((ci+ph)/2*4)):-1;                                            // everybody turns around together
         if(n%8===0&&ph<.05&&!loop.sw){loop.sw=1;kidsSwap=!kidsSwap}else if(n%8!==0)loop.sw=0;      // the children change places every 8 beats
-        if(n%8===4&&ph<.05&&!loop.so){loop.so=1;oldSwap=!oldSwap}else if(n%8!==4)loop.so=0;        // the grandparents too, in between
+        const b32s=((n%32)+32)%32,twirl=show.girl&&show.gma&&!mobile&&(TWIRL_FORCE||b32s>=18&&b32s<28);   // 💫 grandma and the granddaughter go round together
+        if(n%8===4&&ph<.05&&!loop.so){loop.so=1;if(!twirl)oldSwap=!oldSwap}else if(n%8!==4)loop.so=0;        // the grandparents too, in between
         // sizes and places (beside the dreidel, in its own scale)
         const kk=parseFloat(getComputedStyle(wrap).getPropertyValue('--k'))||1,sc=mobile?.5:kk,W2=wrap.offsetWidth/2;
         const w=f=>{if(f.asp)return f.h*sc*f.asp;const im=f.el;return (im.naturalWidth?f.h*sc*im.naturalWidth/im.naturalHeight:f.h*sc*.5)*(f.gs||1)};   // (the body's width — not the wider picture)
@@ -4343,6 +4363,8 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         const k1=(show.guy?gx-w(F.guy)/2-8:-(W2+14))-w(F.boy)/2,k2=k1-w(F.boy)/2-4-w(F.girl)/2;
         const r1=W2+14+w(F.gpa)/2,r2=r1+w(F.gpa)/2+4-6+w(F.gma)/2;
         const target={guy:gx,boy:kidsSwap?k2:k1,girl:kidsSwap?k1:k2,gpa:oldSwap?r2:r1,gma:mobile?W2+10+w(F.gma)/2:(oldSwap?r1:r2)};
+        const tw=TWIRL_FORCE?((n%10)+ph):twirl?(b32s-18)+ph:-1;          // 0–2 skip over · 2–8 round and round · 8–10 skip back
+        if(tw>=0&&tw<8){const gx2=F.gma.x??target.gma;target.girl=gx2-w(F.gma)*.5-w(F.girl)*.45}
         const two=((n%2)+ph)/2;                                            // a 2-beat cycle (slower, easy to see)
         for(const [k,f] of Object.entries(F)){if(!f.el||!show[k]&&!f.el.classList.contains('on'))continue;
             if(k==='guy'){const tgt=show.boy||show.gpa||show.gma?.86:1;f.gs=f.gs==null?tgt:f.gs+(tgt-f.gs)*.03;   // (alone — big; with everyone — their size)
@@ -4400,6 +4422,12 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
                     const P=POSES[k],step=(k==='gpa'||k==='gma')?Math.floor(stepN/2):stepN,i=((step%4)+4)%4;
                     view=[ 'front',P[0],P[1],P[0]][i];if(i===3)sx=-1;else if(i!==0)sx=1;
                     if(i!==0)rot*=.5}
+                if(tw>=2&&tw<8&&(k==='girl'||k==='gma')){                    // round and round: two full turns — the girl swung around grandma, both turning
+                    const th=(tw-2)/6*2*2*Math.PI,cx=F.gma.x,Rr=w(F.gma)*.5+w(F.girl)*.45,q=((Math.floor(th/(Math.PI/2)+.5)%4)+4)%4;
+                    view=['side','back','side','front'][(q+3)%4];sx=q===1?1:-1;if(view==='front'||view==='back')sx=1;
+                    if(k==='girl'){const back=Math.sin(th)>0;x=cx-Rr*Math.cos(th);y=-H*.16*Math.abs(Math.sin(th));rot=-10*Math.cos(th);const ds=back?.9:1.04;sy=ds;sx*=ds;f.el.style.zIndex=back?'1':'3'}
+                    else{x=cx;y=-H*.03*Math.abs(Math.sin(th*2));rot=0;view=['front','side','back','side'][q];sx=q===3?-1:1}
+                }else if(k==='girl'&&f.el.style.zIndex)f.el.style.zIndex='';
                 f.vw=view;
                 if(k==='gpa'||k==='gma'){const o=k==='gpa'?'gma':'gpa',P=(LOOK_PEND.gpa!==undefined||LOOK_PEND.gma!==undefined);
                     if(P){if(LOOK_PEND.t0===undefined)LOOK_PEND.t0=n;const of=F[o];
@@ -4419,7 +4447,8 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
          if(!(on&&duoOn&&el>=(alone?0:11))){D.start=null}else if(D.start==null)D.start=n+(alone?0:4);
          const t=D.start==null||n<D.start?-1:(n-D.start)%(alone?32:48),T=t+ph,act=t>=0&&t<30;   // (on their own — the act comes round again soon)
          const cycN=D.start==null?0:Math.floor((n-D.start)/(alone?32:48)),dir=cycN%2?-1:1;            // every other round they come in from the other side
-         const cyc3=((cycN%3)+3)%3,exitStyle=['dive','cart','hands'][cyc3],together=((cycN%4)+4)%4>=2;  // they leave with a dive, cartwheels or walking on their hands — together, or each to his own side
+         const cyc3=((cycN%3)+3)%3,exitStyle=['dive','cart','hands'][cyc3],together=((cycN%4)+4)%4>=2;
+         const routine=DUO_FORCE||['juggle','ride','side'][(((cycN+Math.floor(cycN/3))%3)+3)%3];   // the middle of the act: 🤹 juggling, 🏇 on the shoulders, or side by side and a bump  // they leave with a dive, cartwheels or walking on their hands — together, or each to his own side
          for(const k of ['tall','short']){const f=D[k];if(!f.el)continue;
             if(f.el.classList.contains('on')!==act)f.el.classList.toggle('on',act);
             if(!act)continue;
@@ -4428,6 +4457,20 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
             const lerp=(a,b,q)=>a+(b-a)*Math.max(0,Math.min(1,q)),ease=q=>1-Math.pow(1-Math.max(0,Math.min(1,q)),3);
             let x,y=0,pose='step',sx=1,rot=0;
             if(T<6){x=lerp(enter+(tall?0:H*.4),home,ease(T/6));sx=t%2?-1:1;y=-H*.03*Math.sin(ph*Math.PI)}                  // strolling in
+            else if(routine==='juggle'&&T<20){                                                     // 🤹 to their places, arms open — and juggling on the beat
+                x=lerp(home,apart,ease((T-6)/1.5));pose='open';sx=tall?1:-1;
+                const bow=T>=18.4;y=bow?0:-H*.025*Math.sin(ph*Math.PI);rot=bow?(tall?-1:1)*12*Math.sin(Math.min(1,(T-18.4)/1.6)*Math.PI):(tall?2:-2)*Math.sin(two*2*Math.PI)}
+            else if(routine==='ride'&&T<20){                                                       // 🏇 up on the shoulders, a ride together, and a flip down
+                const Ht=D.tall.h*sc,Hs=D.short.h*sc,tx=-Ht*.22*1.0,ride=-(Ht*.6-Hs*.3);
+                if(tall){x=T<16?home:lerp(home,apart,ease((T-16)/2));pose=T>=9&&T<16?(n%2?'step':'open'):'open';sx=n%4<2?1:-1;
+                    y=T>=9&&T<16?-H*.035*Math.sin(ph*Math.PI):0;rot=T>=9&&T<16?3*Math.sin(two*2*Math.PI):0}
+                else if(T<8){x=lerp(home,tx,ease((T-6)/2));sx=-1;y=-H*.03*Math.abs(Math.sin(ph*Math.PI))}
+                else if(T<9){const q=T-8;x=tx;pose='bump';sx=-1;y=lerp(0,ride,ease(q))-H*.35*Math.sin(q*Math.PI)}
+                else if(T<16){x=tx;pose=Math.floor((n-1)/2)%2?'bump':'open';sx=Math.floor(n/2)%2?1:-1;
+                    y=ride-D.tall.h*sc*.035*Math.sin(ph*Math.PI)-H*.03*Math.sin(ph*Math.PI);rot=3*Math.sin(two*2*Math.PI)}
+                else if(T<17.2){const q=(T-16)/1.2;x=lerp(tx,apart,q);pose='bump';sx=1;y=lerp(ride,0,q)-H*.5*Math.sin(q*Math.PI);rot=360*ease(q)}   // a flip down!
+                else{x=apart;pose='open';y=-H*.05*Math.abs(Math.sin(T*Math.PI*2))}
+                f.el.style.zIndex=!tall&&T>=8.3&&T<16.3?'6':''}
             else if(T<14){x=home;const i=(t-6)%4;pose=['step','open','step','open'][i];sx=(i===2?-1:1)*(tall?1:-1);         // side by side, in mirror
                 y=-H*(pose==='step'?.06:.02)*Math.sin(ph*Math.PI);rot=(pose==='step'?4:0)*(tall?1:-1)*Math.sin(ph*Math.PI)}
             else if(T<16){x=lerp(home,close,ease((T-14)/2));sx=tall?-1:1;y=-H*.04*Math.sin(ph*Math.PI)}                     // closer… closer…
@@ -4468,10 +4511,12 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
                 const fl=hat.querySelector('.dh-flame');if(fl)fl.style.rotate=phi.toFixed(1)+'deg';
                 const fg=hat.querySelector('.dh-flag');if(fg){fg.style.setProperty('--flap',Math.max(.25,1.1-f.sv/700).toFixed(2)+'s');
                     fg.style.rotate=(sx*Math.max(-12,Math.min(12,-f.lv*.03))).toFixed(1)+'deg';fg.style.transformOrigin='50% 100%'}}}
-            {const spinC=T>=20&&(exitStyle==='cart'||exitStyle==='hands'),o=spinC?'50% 55%':'';if(f.el.style.transformOrigin!==o)f.el.style.transformOrigin=o}   // (cartwheels and the handstand turn round the body, not the feet)
+            {const spinC=(T>=20&&(exitStyle==='cart'||exitStyle==='hands'))||(routine==='ride'&&!tall&&T>=16&&T<17.2),o=spinC?'50% 55%':'';if(f.el.style.transformOrigin!==o)f.el.style.transformOrigin=o}   // (cartwheels and the handstand turn round the body, not the feet)
             x*=dir;sx*=dir;rot*=dir;
             f.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scaleX(${sx})`;
-         }}
+            f.jx=x;f.jy=y;f.jH=H;f.jw=H*(f.img.open.naturalWidth||400)/(f.img.open.naturalHeight||450);
+         }
+         juggleDraw(routine==='juggle'&&act?T:-1,D,n,ph);}
     }
     requestAnimationFrame(loop);
 })();
