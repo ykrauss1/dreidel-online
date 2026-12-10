@@ -1285,7 +1285,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v247';
+const APP_VERSION='v248';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4472,18 +4472,24 @@ function juggleDraw(T,D,n,ph){
     const on=T>=7&&T<18.4;
     its.forEach(e=>{if(e.classList.contains('on')!==on)e.classList.toggle('on',on)});if(!on)return;
     const a=D.tall,b=D.short,beat=n+ph,sz=a.jH*.11;
-    const hand=(f,s)=>[f.jx+s*f.jw*.44,f.jy-f.jH*(f===a?.58:.5)];      // (the open arms: the hands far out, at chest height)
+    const hand=(f,s)=>{const P=DUO_HANDS[f===a?'tall':'short'][f.jp];
+        if(!P)return [f.jx+s*f.jw*.44,f.jy-f.jH*(f===a?.58:.5)];      // (the open arms: the hands far out, at chest height)
+        const im=f.img.open,nw=im.naturalWidth||430,nh=im.naturalHeight||520,q=P.map(([px,py])=>[f.jx+(px/nw-.5)*f.jw*(f.jsx||1),f.jy-f.jH*(1-py/nh)]);
+        q.sort((u,v)=>u[0]-v[0]);return s<0?q[0]:q[1]};             // (the juggling pictures: the real hands, whichever way he faces)
     const place=(e,x,y,r)=>{e.style.fontSize=sz.toFixed(1)+'px';e.style.height=(e.tagName==='IMG'?sz*1.9:sz).toFixed(1)+'px';e.style.transform=`translate(calc(-50% + ${x.toFixed(1)}px),${(y+sz/2).toFixed(1)}px) rotate(${r.toFixed(0)}deg)`};
     if(T<12.5){                                                                 // each his own cascade: hand to hand, high over the head
-        its.forEach((e,i)=>{const f=i<3?a:b,u=((beat*.5+(i%3)/3)%1+1)%1,v=u<.5?u*2:(u-.5)*2,L=hand(f,-1),Rr=hand(f,1),[x0,y0]=u<.5?L:Rr,[x1,y1]=u<.5?Rr:L;
-            place(e,x0+(x1-x0)*v,y0+(y1-y0)*v-f.jH*.42*4*v*(1-v),beat*200+i*60)})}
+        its.forEach((e,i)=>{const f=i<3?a:b,u=((beat/1.5+(i%3)/3)%1+1)%1,v=u<.5?u*2:(u-.5)*2,L=hand(f,-1),Rr=hand(f,1),[x0,y0]=u<.5?L:Rr,[x1,y1]=u<.5?Rr:L;   // (a throw every half beat — with the hand that's up)
+            place(e,x0+(x1-x0)*v,y0+(y1-y0)*v-f.jH*.32*4*v*(1-v),beat*200+i*60)})}
     else{                                                                       // over to each other — a high rainbow, all six in the air
         const s=Math.sign(b.jx-a.jx)||1,A=hand(a,s),B=hand(b,-s);
         its.forEach((e,i)=>{const u=((beat*.42+i/6)%1+1)%1,v=u<.5?u*2:(u-.5)*2,[x0,y0]=u<.5?A:B,[x1,y1]=u<.5?B:A;
             place(e,x0+(x1-x0)*v,y0+(y1-y0)*v-a.jH*(u<.5?.55:.4)*4*v*(1-v),beat*240+i*50)})}
 }
 const DUO_KIP={"tall_step": {"x": 49.1, "y": 0.34, "a": -10.9}, "tall_open": {"x": 48.94, "y": 0.28, "a": -3.1}, "tall_bump": {"x": 24.46, "y": 4.74, "a": -28.2}, "short_step": {"x": 51.54, "y": 0.49, "a": -2.7}, "short_open": {"x": 49.5, "y": 0.46, "a": -2.5}, "short_bump": {"x": 40.93, "y": 0.36, "a": -13.4}};                // where each picture's kippah top is (% of the picture) and its tilt
-for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','bump']){const im=new Image();im.src='duo_'+k+'_'+v+'.webp';DUOS[k].img[v]=im}}
+['tall','short'].forEach(k=>{for(const j of ['j1','j2'])DUO_KIP[k+'_'+j]=DUO_KIP[k+'_open']});   // (the juggling pictures: the head just as in 'open')
+// where the hands are in the juggling pictures (on the picture: [viewer's left hand, viewer's right hand])
+const DUO_HANDS={tall:{j1:[[110,165],[300,232]],j2:[[185,240],[325,140]]},short:{j1:[[94,130],[299,165]],j2:[[98,165],[298,125]]}};
+for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','bump','j1','j2']){const im=new Image();im.src='duo_'+k+'_'+v+'.webp';DUOS[k].img[v]=im}}
 (function dancersLoop(){
     const F={guy:{id:'danceGuy',h:240,side:-1},boy:{id:'danceBoy',h:150*419/420,side:-1,asp:207/419},girl:{id:'danceGirl',h:150*399/420,side:-1,asp:232/399},
              gpa:{id:'danceGpa',h:225*417/420,side:1,asp:197/417},gma:{id:'danceGma',h:225*378/420,side:1,asp:196/378}};
@@ -4630,7 +4636,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
             let x,y=0,pose='step',sx=1,rot=0;
             if(T<6){x=lerp(enter+(tall?0:H*.4),home,ease(T/6));sx=t%2?-1:1;y=-H*.03*Math.sin(ph*Math.PI)}                  // strolling in
             else if(routine==='juggle'&&T<20){                                                     // 🤹 to their places, arms open — and juggling on the beat
-                x=lerp(home,apart,ease((T-6)/1.5));pose='open';sx=tall?1:-1;
+                x=lerp(home,apart,ease((T-6)/1.5));sx=tall?1:-1;pose=T>=6.8&&T<18.4?(Math.floor((n+ph)*2)%2?'j2':'j1'):'open';   // the hands go up and down with the throws
                 const bow=T>=18.4;y=bow?0:-H*.025*Math.sin(ph*Math.PI);rot=bow?(tall?-1:1)*12*Math.sin(Math.min(1,(T-18.4)/1.6)*Math.PI):(tall?2:-2)*Math.sin(two*2*Math.PI)}
             else if(routine==='ride'&&T<20){                                                       // 🤸 up — standing on the tall one's shoulders, balancing, and a flip down
                 const Ht=D.tall.h*sc,Hs=D.short.h*sc,tx=-Ht*.22*1.0,ride=-Ht*.68;
@@ -4686,7 +4692,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
             {const spinC=(T>=20&&(exitStyle==='cart'||exitStyle==='hands'))||(routine==='ride'&&!tall&&T>=16&&T<17.2),o=spinC?'50% 55%':'';if(f.el.style.transformOrigin!==o)f.el.style.transformOrigin=o}   // (cartwheels and the handstand turn round the body, not the feet)
             x*=dir;sx*=dir;rot*=dir;x+=loop.bsh||0;
             f.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scaleX(${sx})`;
-            f.jx=x;f.jy=y;f.jH=H;f.jw=H*(f.img.open.naturalWidth||400)/(f.img.open.naturalHeight||450);
+            f.jx=x;f.jy=y;f.jH=H;f.jw=H*(f.img.open.naturalWidth||400)/(f.img.open.naturalHeight||450);f.jsx=sx;f.jp=pose;
          }
          juggleDraw(routine==='juggle'&&act?T:-1,D,n,ph);}
         uniDraw(on,n,ph,sc,W2,el);
