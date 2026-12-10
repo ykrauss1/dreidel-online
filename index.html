@@ -1285,7 +1285,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v245';
+const APP_VERSION='v247';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4382,7 +4382,8 @@ function bandDraw(show,n,ph,sc,W2,two){
         b.sh.classList.toggle('on',show);b.sh.style.zIndex=b.z;b.sh.style.width=(H*(b.k==='drum'||b.k==='org'?.75:.5)).toFixed(0)+'px';b.sh.style.height=(H*.06).toFixed(0)+'px';
         b.sh.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${(lift+H*.025).toFixed(1)}px) scale(${(1+y/H*1.5).toFixed(3)})`;                                            // back row: feet on the riser's top · front row: on the floor                                                                                     // (the further back, a little higher on the floor)
         b.el.style.zIndex=b.z;
-        b.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${(y+lift).toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
+        const turn=(b.k==='clar'||b.k==='trp')&&Math.floor((n+(b.k==='trp'?4:0))/8)%2?-1:1;          // 🎷🎺 now to this side, now to that (every 8 beats; the two take turns)
+        b.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${(y+lift).toFixed(1)}px) rotate(${(rot*turn).toFixed(2)}deg) scaleX(${turn})`;
     }
 }                                       // (for trying a number: 'juggle' / 'ride' / 'side')
 // 🚲 the second clown act: a clown on a unicycle — rides in, juggles sufganiyot, wobbles, falls down laughing, gets up and rides off.
@@ -4390,10 +4391,11 @@ function bandDraw(show,n,ph,sc,W2,two){
 //    When the tall-and-short pair is on too, the two acts take turns; on his own he comes round every 24 beats.
 const UNI={h:240,start:null,fr:{},el:null,im:null,svg:null,pay:[],tz:[],its:[],
     // per frame: picture size, temples [x,y]×2 (payot), hips [x,y]×2 (tzitzit), hands [x,y]×2
-    A:{a:{w:361,h:480,t:[[150,86],[236,86]],z:[[152,226],[226,226]],hd:[[20,190],[352,205]]},
-       j:{w:361,h:480,t:[[150,86],[236,86]],z:[[152,226],[226,226]],hd:[[42,48],[318,52]]},
-       w:{w:361,h:480,t:[[172,82],[256,86]],z:[[150,222],[230,220]],hd:[[58,22],[340,240]]},
-       f:{w:458,h:366,t:[[206,78],[292,78]],z:[[184,238],[262,236]]}}};
+    // (payot: from the top of the ear, just in front of it, hanging down the cheek · tzitzit: out from under the shirt at the sides of the hips)
+    A:{a:{w:361,h:480,t:[[151,60],[220,60]],z:[[142,210],[222,210]],hd:[[20,190],[352,205]]},
+       j:{w:361,h:480,t:[[151,60],[220,60]],z:[[142,210],[222,210]],hd:[[42,48],[318,52]]},
+       w:{w:361,h:480,t:[[176,66],[245,68]],z:[[147,210],[222,210]],hd:[[58,22],[340,240]]},
+       f:{w:458,h:366,t:[[196,72],[270,72]],z:[[177,225],[267,225]]}}};
 ['a','j','w','f'].forEach(k=>{const im=new Image();im.src='uni_'+k+'.webp';UNI.fr[k]=im});
 function uniDraw(on,n,ph,sc,W2,el){
     const wrap=document.querySelector('.dreidel-wrap');if(!wrap)return;
@@ -4403,8 +4405,9 @@ function uniDraw(on,n,ph,sc,W2,el){
         UNI.im=document.createElement('img');UNI.im.alt='';UNI.im.style.cssText='display:block;width:100%;height:100%';
         UNI.svg=document.createElementNS(NS,'svg');UNI.svg.setAttribute('preserveAspectRatio','none');UNI.svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;overflow:visible';
         for(let i=0;i<2;i++){const g=[document.createElementNS(NS,'path'),document.createElementNS(NS,'path')];
-            g[0].setAttribute('fill','none');g[0].setAttribute('stroke','#b8441c');g[0].setAttribute('stroke-width','9');g[0].setAttribute('stroke-linecap','round');g[0].setAttribute('stroke-linejoin','round');
-            g[1].setAttribute('fill','none');g[1].setAttribute('stroke','#f39a52');g[1].setAttribute('stroke-width','3.5');g[1].setAttribute('stroke-linecap','round');g[1].setAttribute('stroke-linejoin','round');
+            g.push(document.createElementNS(NS,'path'));
+            [['#a8380f',10],['#e9682a',7],['#ffa864',2.4]].forEach(([c,w],j)=>{const e=g[j];e.setAttribute('fill','none');e.setAttribute('stroke',c);e.setAttribute('stroke-width',w);e.setAttribute('stroke-linecap','round');e.setAttribute('stroke-linejoin','round')});
+            g[2].setAttribute('transform','translate(-1.2 -1.2)');
             UNI.svg.append(...g);UNI.pay.push(g)}
         for(let i=0;i<16;i++){const p=document.createElementNS(NS,'path');p.setAttribute('fill','none');p.setAttribute('stroke-linecap','round');
             if(i%2===0){p.setAttribute('stroke','rgba(40,40,50,.45)');p.setAttribute('stroke-width','4.5')}else{p.setAttribute('stroke','#fbfaf4');p.setAttribute('stroke-width','2.6')}
@@ -4440,17 +4443,17 @@ function uniDraw(on,n,ph,sc,W2,el){
     // payot: corkscrew curls hanging from the temples — trailing behind when he rides, swinging on the beat, flying wildly when he wobbles and falls
     const now=performance.now()/1000,dir=flip?-1:1,beat=(n%2+ph)*Math.PI;
     A.t.forEach(([tx,ty],i)=>{
-        let th=-rot*.9+(-vx*dir)*26+8*Math.sin(beat-.6-i*.4)+3*Math.sin(now*9+i*2);
-        if(wild)th+=50*Math.sin(now*13+i*1.7);if(fly)th+=(i?1:-1)*110;
-        const L=72,N=26,rad=th*Math.PI/180,ux=Math.sin(rad),uy=Math.cos(rad),px=uy,py=-ux;let d='';
-        for(let k=0;k<=N;k++){const s=k/N,amp=4.5+3*s,o=amp*Math.sin(s*Math.PI*7+now*(wild?14:3));
-            const X=tx+ux*L*s+px*o,Y=ty+uy*L*s*.96+py*o;d+=(k?'L':'M')+X.toFixed(1)+' '+Y.toFixed(1)}
-        UNI.pay[i][0].setAttribute('d',d);UNI.pay[i][1].setAttribute('d',d)});
+        let th=-rot*.8+(-vx*dir)*16+6*Math.sin(beat-.6-i*.4)+2*Math.sin(now*9+i*2);
+        if(wild)th+=45*Math.sin(now*13+i*1.7);if(fly)th+=(i?1:-1)*100;
+        const L=58,N=40,rad=th*Math.PI/180,ux=Math.sin(rad),uy=Math.cos(rad),px=uy,py=-ux;let d='';
+        for(let k=0;k<=N;k++){const s=k/N,amp=3.2+2.6*s,o=amp*Math.sin(s*Math.PI*9+now*(wild?14:2.5));   // a tight corkscrew, a little wider at the bottom
+            const X=tx+ux*L*s+px*o,Y=ty+uy*L*s+py*o;d+=(k?'L':'M')+X.toFixed(1)+' '+Y.toFixed(1)}
+        UNI.pay[i].forEach(e=>e.setAttribute('d',d))});
     // tzitzit: strings from both hips, flying the same way
     let k=0;
     A.z.forEach(([zx,zy],g)=>{for(let j=0;j<4;j++){
         const x0=zx+(j-1.5)*2.6,len=52-(j%2)*6;
-        let th=-rot*1.1+(-vx*dir)*30+(6+10*(el>10?1:.5))*Math.sin(beat-.7-g*.4-j*.12)+2.5*Math.sin(now*11+j*1.7+g);
+        let th=(g?7:-7)-rot*1.1+(-vx*dir)*26+(5+8*(el>10?1:.5))*Math.sin(beat-.7-g*.4-j*.12)+2.5*Math.sin(now*11+j*1.7+g);
         if(wild)th+=45*Math.sin(now*15+j+g);if(fly)th+=(g?1:-1)*80;
         const r=th*Math.PI/180,m=r*.45,cx=x0+Math.sin(m)*len*.5,cy=zy+Math.cos(m)*len*.5,ex=x0+Math.sin(r)*len,ey=zy+Math.cos(r)*len;
         const d=`M${x0.toFixed(1)} ${zy}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;UNI.tz[k++].setAttribute('d',d);UNI.tz[k++].setAttribute('d',d)}});
