@@ -1278,7 +1278,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v236';
+const APP_VERSION='v237';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4315,7 +4315,7 @@ let DUO_FORCE=null,TWIRL_FORCE=false,BAND_SHIFT=0;
 // 🎻🎷🎺 the klezmer band: three players at the back, in time with the song —
 //    the fiddler's bow goes back and forth on every beat (and flies up at the end of a phrase), the clarinet's bell rises every other bar,
 //    the trumpet goes up to the sky for the high notes
-const BAND=[{k:'violin',fr:['p','m','b','c'],h:205,x:.745,z:3},{k:'clar',fr:['a','b'],h:196,x:.86,z:2},{k:'trp',fr:['a','b'],h:186,x:.975,z:1},
+const BAND=[{k:'violin',fr:['m','b','c'],h:205,x:.745,z:3},{k:'clar',fr:['a','b'],h:196,x:.86,z:2},{k:'trp',fr:['a','b'],h:186,x:.975,z:1},
             {k:'org',fr:['a','b'],h:190,x:.72,z:0,back:1},{k:'drum',fr:['a','b'],h:178,x:.9,z:0,back:1}];   // (the keyboard and the drums stand on a riser at the back)   // (at the right edge of the stage, by the menorah: the fiddler in front)
 BAND.forEach(b=>{b.img={};b.fr.forEach(f=>{const im=new Image();im.src='klez_'+b.k+'_'+f+'.webp';b.img[f]=im})});
 function riserSVG(W,h,d){
@@ -4349,7 +4349,7 @@ function bandDraw(show,n,ph,sc,W2,two){
         if(!b.el){if(!show)continue;b.el=document.createElement('img');b.el.className='dance-fig band-fig';b.el.alt='';b.el.src=b.img[b.fr[0]].src;wrap.appendChild(b.el)}
         if(b.el.classList.contains('on')!==show)b.el.classList.toggle('on',show);if(!show){b.sh&&b.sh.classList.remove('on');continue}
         const H=b.h*sc,b16=((n%16)+16)%16,b4=((n%4)+4)%4,b8=((n%8)+8)%8;let f='a',y=-H*.02*Math.sin(ph*Math.PI),rot=0;
-        if(b.k==='violin'){const q=Math.floor(((n%2+2)%2+ph)*2)%4;f=b16===15?'c':['p','m','b','m'][q];rot=(q<2?3:-3)*Math.sin((ph+(n%2))*Math.PI);if(f==='c')y=-H*.1*Math.sin(ph*Math.PI)}         // the bow sweeps all the way up and all the way down: up-bow → middle → down-bow → middle, a full stroke every two beats
+        if(b.k==='violin'){const q=((n%2)+2)%2;f=b16===15?'c':q?'b':'m';rot=(q?-3:3)*Math.sin(ph*Math.PI);if(f==='c')y=-H*.1*Math.sin(ph*Math.PI)}         // the bow sweeps all the way up and all the way down: up-bow → middle → down-bow → middle, a full stroke every two beats
         else if(b.k==='clar'){f=b4>=2?'b':'a';rot=(f==='b'?-4:2)*Math.sin(two*Math.PI);y=-H*(f==='b'?.04:.02)*Math.sin(ph*Math.PI)}   // the bell up for two beats of every four
         else if(b.k==='trp'){f=b8>=6?'b':'a';rot=f==='b'?-3:2*Math.sin(two*2*Math.PI);y=-H*(f==='b'?.05:.025)*Math.abs(Math.sin(ph*Math.PI))}     // up to the sky at the end of every 8
         else if(b.k==='drum'){f=ph<.4?'b':'a';y=-H*(b8===7?.05:.015)*Math.sin(ph*Math.PI);rot=b8===7?2*Math.sin(ph*Math.PI*2):0}     // the sticks come down right on the beat
