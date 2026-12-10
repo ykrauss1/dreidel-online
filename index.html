@@ -354,7 +354,8 @@ button,.mode-card,.tab-btn{touch-action:manipulation;-webkit-tap-highlight-color
 .band-sh{position:absolute;bottom:0;left:50%;opacity:0;transition:opacity .4s;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,.25) 60%,transparent)}
 .band-sh.on{opacity:1}
 .band-riser.on{opacity:1}
-.band-fig{z-index:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)) brightness(.94)}
+.band-fig{z-index:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)) brightness(.94);transition:filter .3s}
+.band-fig.solo{filter:drop-shadow(0 0 10px rgba(255,215,120,.85)) drop-shadow(0 2px 3px rgba(0,0,0,.45)) brightness(1.06)}
 .jug-it{position:absolute;bottom:0;left:50%;z-index:8;opacity:0;pointer-events:none;line-height:1;width:auto;transition:opacity .25s;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}.jug-it.on{opacity:1}
 .duo-img{height:100%;width:auto;display:block}
 /* on the kippah: a little flag and a lit candle (they take turns; on the way out the candle goes out in a puff of smoke) */
@@ -1218,6 +1219,8 @@ body.rm-mg .mg{z-index:99500}
     <label class="sound-toggle"><input type="checkbox" id="clapBoostOn" checked> 👏 מחיאות כפיים מאריכות את הסיבוב (כשהמיקרופון פעיל)</label>
     <div class="settings-row"><label>🎮 משחקונים</label><select id="mgLen" class="input" style="padding:5px 8px;font-size:.8rem;flex:1"><option value="0.5">קצרים מאוד (חצי זמן)</option><option value="0.75">קצרים</option><option value="1" selected>רגילים (6–25 שניות)</option><option value="1.5">ארוכים (פי 1.5)</option><option value="2">ארוכים מאוד (כפול)</option></select></div>
     <div class="settings-row"><label>🐢 מהירות</label><select id="mgSpeed" class="input" style="padding:5px 8px;font-size:.8rem;flex:1"><option value="0.55">איטית מאוד (לקטנטנים)</option><option value="0.75" selected>איטית</option><option value="1">רגילה</option><option value="1.25">מהירה (אתגר)</option></select></div>
+    <div class="settings-row"><label>🔈 השהיית רמקול</label><select id="danceSync" class="input" style="padding:5px 8px;font-size:.8rem;flex:1"><option value="0" selected>אין (רמקול רגיל)</option><option value="120">קצת — 0.12 שנ׳</option><option value="220">בלוטוס — 0.22 שנ׳</option><option value="320">בלוטוס איטי — 0.32 שנ׳</option></select></div>
+    <p class="settings-hint" style="font-size:.72rem;color:var(--text-dim);margin:-2px 0 6px">אם הרקדנים מקדימים את המוזיקה (למשל ברמקול בלוטוס) — לבחור השהיה.</p>
     <label class="sound-toggle"><input type="checkbox" id="skillLuckOn" checked> 🎯 הצלחה במשחקון משפרת את הסיכוי לג׳ ולה׳ (קצת — עדיין סביבון)</label>
   </div></details>
   <details class="sp-sec"><summary>✡️ האות הרביעית (פ / ש)</summary>
@@ -1278,7 +1281,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v237';
+const APP_VERSION='v238';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -2226,7 +2229,7 @@ function extendTime(min,remote,p){
 
 // ═══════════ SETTINGS PERSISTENCE ═══════════
 const SETTINGS_KEY='dreidel_settings';
-const SETTING_IDS=['colNun','colGimel','colHeh','colPeh','spinMin','spinMax','soundOn','fourthLetter','narratorOn','narratorLang','triviaOn','nudgeOn','nudgeAfter','nudgeShow','nudgeTimes','nudgeLines','clapBoostOn','skillLuckOn','mgLen','mgSpeed','localStartAmt','onlineStartAmt','localTime','onlineTime','localNumPlayers','hostName','joinName','hostFamilyName','joinFamilyName'];
+const SETTING_IDS=['colNun','colGimel','colHeh','colPeh','spinMin','spinMax','soundOn','fourthLetter','narratorOn','narratorLang','triviaOn','nudgeOn','nudgeAfter','nudgeShow','nudgeTimes','nudgeLines','clapBoostOn','skillLuckOn','mgLen','mgSpeed','danceSync','localStartAmt','onlineStartAmt','localTime','onlineTime','localNumPlayers','hostName','joinName','hostFamilyName','joinFamilyName'];
 const RULE_IDS=['spinMin','spinMax','triviaOn','clapBoostOn','skillLuckOn','mgLen','mgSpeed','nudgeOn','nudgeAfter','nudgeShow','nudgeTimes','nudgeLines'];
 function currentRules(){const o={};RULE_IDS.forEach(id=>{const el=document.getElementById(id);if(el)o[id]=el.type==='checkbox'?el.checked:el.value});return o}
 function isRemoteGuest(){return MODE==='online'&&!IS_HOST}
@@ -4315,7 +4318,7 @@ let DUO_FORCE=null,TWIRL_FORCE=false,BAND_SHIFT=0;
 // 🎻🎷🎺 the klezmer band: three players at the back, in time with the song —
 //    the fiddler's bow goes back and forth on every beat (and flies up at the end of a phrase), the clarinet's bell rises every other bar,
 //    the trumpet goes up to the sky for the high notes
-const BAND=[{k:'violin',fr:['m','b','c'],h:205,x:.745,z:3},{k:'clar',fr:['a','b'],h:196,x:.86,z:2},{k:'trp',fr:['a','b'],h:186,x:.975,z:1},
+const BAND=[{k:'violin',fr:['u','m','b','c'],h:205,x:.745,z:3},{k:'clar',fr:['a','b'],h:196,x:.86,z:2},{k:'trp',fr:['a','b'],h:186,x:.975,z:1},
             {k:'org',fr:['a','b'],h:190,x:.72,z:0,back:1},{k:'drum',fr:['a','b'],h:178,x:.9,z:0,back:1}];   // (the keyboard and the drums stand on a riser at the back)   // (at the right edge of the stage, by the menorah: the fiddler in front)
 BAND.forEach(b=>{b.img={};b.fr.forEach(f=>{const im=new Image();im.src='klez_'+b.k+'_'+f+'.webp';b.img[f]=im})});
 function riserSVG(W,h,d){
@@ -4349,11 +4352,19 @@ function bandDraw(show,n,ph,sc,W2,two){
         if(!b.el){if(!show)continue;b.el=document.createElement('img');b.el.className='dance-fig band-fig';b.el.alt='';b.el.src=b.img[b.fr[0]].src;wrap.appendChild(b.el)}
         if(b.el.classList.contains('on')!==show)b.el.classList.toggle('on',show);if(!show){b.sh&&b.sh.classList.remove('on');continue}
         const H=b.h*sc,b16=((n%16)+16)%16,b4=((n%4)+4)%4,b8=((n%8)+8)%8;let f='a',y=-H*.02*Math.sin(ph*Math.PI),rot=0;
-        if(b.k==='violin'){const q=((n%2)+2)%2;f=b16===15?'c':q?'b':'m';rot=(q?-3:3)*Math.sin(ph*Math.PI);if(f==='c')y=-H*.1*Math.sin(ph*Math.PI)}         // the bow sweeps all the way up and all the way down: up-bow → middle → down-bow → middle, a full stroke every two beats
+        if(b.k==='violin'){const q=Math.floor((((n%2)+2)%2+ph)*2)%4;f=b16===15?'c':['u','m','b','m'][q];rot=(q<2?3:-3)*Math.sin(ph*Math.PI);if(f==='c')y=-H*.1*Math.sin(ph*Math.PI)}         // the bow sweeps all the way up and all the way down: up-bow → middle → down-bow → middle, a full stroke every two beats
         else if(b.k==='clar'){f=b4>=2?'b':'a';rot=(f==='b'?-4:2)*Math.sin(two*Math.PI);y=-H*(f==='b'?.04:.02)*Math.sin(ph*Math.PI)}   // the bell up for two beats of every four
         else if(b.k==='trp'){f=b8>=6?'b':'a';rot=f==='b'?-3:2*Math.sin(two*2*Math.PI);y=-H*(f==='b'?.05:.025)*Math.abs(Math.sin(ph*Math.PI))}     // up to the sky at the end of every 8
         else if(b.k==='drum'){f=ph<.4?'b':'a';y=-H*(b8===7?.05:.015)*Math.sin(ph*Math.PI);rot=b8===7?2*Math.sin(ph*Math.PI*2):0}     // the sticks come down right on the beat
         else{f=b16>=12&&b16<16?'b':'a';rot=2.5*Math.sin(two*2*Math.PI);y=-H*.015*Math.sin(ph*Math.PI)}                                  // the organist sways — and near the end of each phrase, a hand up
+        const solo=MUSE.solo===b.k||(b.k==='drum'&&MUSE.drums),up=MUSE.BURST;
+        if(b.k==='violin'&&solo&&b16!==15){f=['u','m','b','m'][Math.floor(ph*4)%4];rot*=1.6}                 // 🎻 the fiddle is heard → quick, wide bow strokes
+        if(b.k==='clar'&&(solo||up))f='b';                                                        // 🎷 the clarinet → the bell up
+        if(b.k==='trp'&&(solo||up))f='b';                                                         // 🎺 the trumpet → up to the sky
+        if(b.k==='drum'&&solo)f=(ph%.5)<.22?'b':'a';                                              // 🥁 drumming → double time
+        if(b.k==='org'&&up)f='b';
+        if(solo||up)y-=H*.04*Math.abs(Math.sin(ph*Math.PI));
+        b.el.classList.toggle('solo',solo);
         if(b.f!==f){b.f=f;b.el.src=b.img[f].src}
         b.el.style.height=H.toFixed(1)+'px';
         const x=avail*b.x-H*.2,lift=b.back?-(back+rh+depth*.45):H*.035-(3-b.z)*3;                               // back row: feet in the middle of the riser's top · front row: on the floor, in front of it
@@ -4413,6 +4424,9 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
         if(loop.trk!==TUNE.track||(loop.per&&Math.abs(per-loop.per)/loop.per>.08)){if(loop.trk!==undefined){loop.chg=n+1;if(loop.trk!==TUNE.track)for(const k of Object.keys(LOOKS))if(k!=='gma')LOOK_PEND[k]=pickLookFor(k);pairLooks(LOOK_PEND)}loop.trk=TUNE.track}
         if(n%32===16&&ph<.05&&!loop.lk){loop.lk=1;const ks=Object.keys(LOOKS),k0=ks[Math.floor(Math.random()*ks.length)],k=k0==='gma'?'gpa':k0;LOOK_PEND[k]=pickLookFor(k);pairLooks(LOOK_PEND)}else if(n%32!==16)loop.lk=0;   // now and then one of them changes clothes   // a new song (or its tempo just found) →
         loop.per=per;
+        const MU=museRead();                                                     // 🎺 a big new part → everybody up for 2 beats (then a rest of 8)
+        if(MU.burst&&n>=(loop.bCool??-1)&&!(n<(loop.bEnd??-1))){loop.bEnd=n+2;loop.bCool=n+10}
+        const BURST=n<(loop.bEnd??-1),BRK=MU.brk,DRUMS=MU.drums;MUSE.BURST=BURST;
         const ci=n-(loop.chg??-99),allTurn=ci>=0&&ci<2?Math.min(3,Math.floor((ci+ph)/2*4)):-1;                                            // everybody turns around together
         if(n%8===0&&ph<.05&&!loop.sw){loop.sw=1;kidsSwap=!kidsSwap}else if(n%8!==0)loop.sw=0;      // the children change places every 8 beats
         const b32s=((n%32)+32)%32,twirl=show.girl&&show.gma&&!mobile&&TWIRL_FORCE;   // (the grandma–granddaughter twirl: switched off)
@@ -4465,6 +4479,9 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
                 if(pose>=6){const pp=pose>=8&&pose<14?(f.kph??ph):ph;y=-H*.035*Math.abs(Math.sin(pp*Math.PI))*amp;rot=pose>=8&&pose<14?(pose>=11?-1.5:1.5)*Math.sin(pp*Math.PI):0;x=f.x}   // (down low: a little bounce on every kick; with the hand up — a lean to the kicking side)
                 if(kaz&&b32===28)y=-H*.12*Math.sin(ph*Math.PI)*Math.max(1,amp);       // the jump up
                 if(hop){y=-H*.09*Math.sin(ph*Math.PI)*amp;rot=(b32%2?-4:4)*Math.sin(ph*Math.PI)}   // a springy hop, leaning with it
+                if(BURST&&!kaz){pose=n%2?11:8;if(f.pose!==pose){f.pose=pose;f.el.src=GUY_POSES[pose-1].src}sx=1;y=-H*.13*Math.sin(ph*Math.PI);rot=(n%2?-4:4)*Math.sin(ph*Math.PI)}   // 🙌 the music bursts out — a hand up and a jump
+                else if(DRUMS)y-=H*.03*Math.abs(Math.sin(ph*Math.PI*2));                     // lots of drumming → a quick double bounce
+                if(BRK){y*=.35;rot*=.35}
             }else{
                 // a real turn now and then (front → side → back → other side → front), each at its own time;
                 // walking over to the new place — seen from the side, facing where they go
@@ -4500,6 +4517,7 @@ for(const k of ['tall','short']){DUOS[k].img={};for(const v of ['step','open','b
                 else if(LOOK_PEND[k]!==undefined&&view==='back'){DANCE_LOOK[k]=LOOK_PEND[k];delete LOOK_PEND[k]}
                 const lk=DANCE_LOOK[k]||'';if(f.view!==view||f.look!==lk){f.view=view;f.look=lk;f.el.src=(VIEWS[k][lk]||VIEWS[k][''])[view].src}
             }
+            if(k!=='guy'){if(BURST)y-=H*.1*Math.sin(ph*Math.PI);else if(DRUMS)y-=H*.025*Math.abs(Math.sin(ph*Math.PI*2));if(BRK){y*=.4;rot*=.4}}   // (everybody jumps with a burst, bounces with the drums, calms in a break)
             f.el.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
             if(k==='gpa'){tieSync(f,f.view,n,ph,Math.min(1,el/20));payotSync(f,f.view,n,ph,Math.min(1,el/20),rot)}
             if(k==='boy')tzitzitSync(f,f.view,n,ph,Math.min(1,el/20),rot);
@@ -6016,23 +6034,93 @@ function onMusicShare(p){
 }
 // ── 🎼 the beat of the music that's playing — Maoz Tzur (known tempo) or the family's own songs (worked out once per song) ──
 const BEATS={cache:{},busy:{}};
-function songBeatKey(x){return 'dreidel_beat_'+x.name+'|'+((x.blob&&x.blob.size)||x.size)}
+function songBeatKey(x){return 'dreidel_beat2_'+x.name+'|'+((x.blob&&x.blob.size)||x.size)}
 function songBeat(id){
     const x=SONGS.list.find(o=>String(o.id)===String(id));if(!x||(!x.blob&&!x.cloud))return Promise.resolve(null);
     const key=songBeatKey(x);
     if(BEATS.cache[key])return Promise.resolve(BEATS.cache[key]);
-    try{const v=JSON.parse(lsGet(key)||'null');if(v&&v.period){BEATS.cache[key]=v;return Promise.resolve(v)}}catch(e){}
+    try{const v=JSON.parse(lsGet(key)||'null');if(v&&v.period&&v.v===2){BEATS.cache[key]=v;return Promise.resolve(v)}}catch(e){}
     if(BEATS.busy[key])return BEATS.busy[key];
     return BEATS.busy[key]=(async()=>{
         try{
             const ctx=getMusicCtx();if(!ctx)return null;
             const blob=x.blob||await fetch(await cloudUrl(x)).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()});   // (a built-in song: read once, only its tempo is kept)
             const buf=await new Promise((res,rej)=>{blob.arrayBuffer().then(ab=>{const r=ctx.decodeAudioData(ab,res,rej);if(r&&r.then)r.then(res,rej)},rej)});
-            const v=beatAnalyse(buf);if(v){BEATS.cache[key]=v;lsSet(key,JSON.stringify(v))}
+            const v=musicAnalyse(buf)||beatAnalyse(buf);if(v){BEATS.cache[key]=v;lsSet(key,JSON.stringify(v))}
             return v;
         }catch(e){return null}finally{delete BEATS.busy[key]}
     })();
 }
+// ══ 🎼 MUSIC MAP: the whole song, read once (then kept): every beat where it really falls (it follows the song when it speeds up or slows down),
+//    and every half second: how loud, how much drumming, and which register is strong (low = drums/bass · middle = clarinet · bright brass = trumpet · high = fiddle) ──
+function musicAnalyse(buf){
+    const sr=buf.sampleRate,c0=buf.getChannelData(0),c1=buf.numberOfChannels>1?buf.getChannelData(1):null;
+    const D=Math.max(1,Math.round(sr/11025)),fs=sr/D,N=Math.min(Math.floor(c0.length/D),Math.floor(fs*600)),hop=Math.round(fs/100),nh=Math.floor(N/hop);
+    if(nh<500)return null;
+    const lp=f=>{const w=2*Math.PI*f/fs,al=Math.sin(w)/1.414,c=Math.cos(w),a0=1+al;return [(1-c)/2/a0,(1-c)/a0,(1-c)/2/a0,-2*c/a0,(1-al)/a0]};
+    const bp=(f,Q)=>{const w=2*Math.PI*f/fs,al=Math.sin(w)/(2*Q),a0=1+al;return [al/a0,0,-al/a0,-2*Math.cos(w)/a0,(1-al)/a0]};
+    const B=[lp(150),bp(650,.9),bp(1400,1.2),bp(3300,1)],nb=B.length,st=B.map(()=>[0,0,0,0]);
+    const e=new Float32Array(nh),be=B.map(()=>new Float32Array(nh));
+    let acc=0,ab=new Float64Array(nb),k=0,h=0;
+    for(let i=0;i<N&&h<nh;i++){
+        const x=c1?(c0[i*D]+c1[i*D])*.5:c0[i*D];acc+=x*x;
+        for(let b=0;b<nb;b++){const q=B[b],s=st[b],y=q[0]*x+q[1]*s[0]+q[2]*s[1]-q[3]*s[2]-q[4]*s[3];s[1]=s[0];s[0]=x;s[3]=s[2];s[2]=y;ab[b]+=y*y}
+        if(++k===hop){e[h]=Math.sqrt(acc/hop);for(let b=0;b<nb;b++){be[b][h]=Math.sqrt(ab[b]/hop);ab[b]=0}acc=0;k=0;h++}
+    }
+    // the onset curve: rises in loudness, the low (drum) band counted extra
+    const env=new Float32Array(nh),lw=be[0];
+    for(let i=1;i<nh;i++)env[i]=Math.max(0,e[i]-e[i-1])+1.5*Math.max(0,lw[i]-lw[i-1]);
+    {const avg=new Float32Array(nh);let a=0;const W=25;for(let i=0;i<nh;i++){a+=env[i];if(i>=2*W)a-=env[i-2*W];avg[i]=a/Math.min(i+1,2*W)}
+     for(let i=0;i<nh;i++)env[i]=Math.max(0,env[i]-avg[Math.min(nh-1,i+W)])}
+    const acor=(a,b,L)=>{let r=0;for(let i=a;i+L<b;i++)r+=env[i]*env[i+L];return r};
+    // the main tempo (whole song), then the tempo of every 8 seconds near it — so a speed-up or a slow part is followed
+    let gL=50,best=0;for(let L=33;L<=100;L++){const bpm=6000/L,w=Math.exp(-.5*Math.pow(Math.log2(bpm/118)/.8,2)),r=acor(0,Math.min(nh,30000),L)*w;if(r>best){best=r;gL=L}}
+    const per=new Float32Array(nh).fill(gL),WIN=800,STEP=200,loc=[];
+    for(let s=0;s<nh;s+=STEP){const a=Math.max(0,s-WIN/2),b=Math.min(nh,s+WIN/2);let bL=gL,bb=-1;
+        for(let L=Math.round(gL*.62);L<=Math.round(gL*1.6);L++){if(L<25||L>130)continue;const w=Math.exp(-.5*Math.pow(Math.log2(L/gL)/.3,2)),r=acor(a,b,L)*w;if(r>bb){bb=r;bL=L}}
+        loc.push(Math.abs(bL-gL)/gL<.06?gL:bL)}
+    for(let j=0;j<loc.length;j++){const m=[loc[j-1]??loc[j],loc[j],loc[j+1]??loc[j]].sort((x,y)=>x-y)[1];for(let i=j*STEP;i<Math.min(nh,(j+1)*STEP);i++)per[i]=m}
+    // the beats themselves (dynamic programming: strong onsets, spaced by the local tempo)
+    const sc=new Float32Array(nh),bk=new Int32Array(nh).fill(-1),al=6;
+    for(let t=0;t<nh;t++){const p=per[t];let bv=0,bi=-1;
+        for(let tau=Math.max(0,Math.round(t-2*p));tau<=t-Math.round(p/2);tau++){const v=sc[tau]-al*Math.pow(Math.log((t-tau)/p),2);if(v>bv||bi<0){bv=v;bi=tau}}
+        sc[t]=env[t]+(bi>=0?Math.max(0,bv):0);bk[t]=bv>0?bi:-1}
+    let t=0,m=-1;for(let i=Math.max(0,nh-Math.round(per[nh-1]*2));i<nh;i++)if(sc[i]>m){m=sc[i];t=i}
+    const hs=hop*D/sr*100;                                                   // (one step in hundredths of a second — not exactly 1)
+    const beats=[];while(t>=0){beats.push(Math.round(t*hs));t=bk[t]}beats.reverse();
+    if(beats.length<8)return null;
+    // every half second: loudness, drumming (low-band onsets), the four registers — each 0–255 against the song itself
+    const FR=50,nf=Math.floor(nh/FR),q=(arr)=>{const s=[...arr].sort((x,y)=>x-y),hi=s[Math.floor(s.length*.95)]||1;let o='';for(const v of arr)o+=String.fromCharCode(Math.min(255,Math.round(v/hi*200)));return btoa(o)};
+    const mk=f=>{const o=new Float32Array(nf);for(let j=0;j<nf;j++){let s=0;for(let i=j*FR;i<(j+1)*FR;i++)s+=f(i);o[j]=s/FR}return o};
+    const lowOn=new Float32Array(nh);for(let i=1;i<nh;i++)lowOn[i]=Math.max(0,lw[i]-lw[i-1]);
+    const gb=beats.length>1?(beats[beats.length-1]-beats[0])/(beats.length-1):gL*hs;
+    return {v:2,bpm:Math.round(6000/gb),period:gb/100,phase:beats[0]/100,beats,fdur:FR*hop*D/sr,
+        fe:q(mk(i=>e[i])),fd:q(mk(i=>lowOn[i])),fl:q(mk(i=>be[0][i])),fm:q(mk(i=>be[1][i])),fb:q(mk(i=>be[2][i])),fh:q(mk(i=>be[3][i]))};
+}
+const MUSE={};
+function museFeat(v,key){if(!v[key])return null;v._u=v._u||{};if(!v._u[key]){const s=atob(v[key]),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);v._u[key]=a}return v._u[key]}
+// what the music is doing right now → MUSE: burst (it just got much louder), brk (a quiet break), drums (a lot of drumming), solo ('violin' | 'clar' | 'trp' | 'drum')
+function museRead(){
+    MUSE.burst=MUSE.brk=MUSE.drums=false;MUSE.solo=null;
+    if(!TUNE.playing||!tuneIsFile())return MUSE;
+    const a=SONGS.aud,x=SONGS.list.find(o=>String(o.id)===TUNE.track);if(!a||a.paused||!x)return MUSE;
+    const v=BEATS.cache[songBeatKey(x)];if(!v||v.v!==2)return MUSE;
+    const E=museFeat(v,'fe'),Dd=museFeat(v,'fd'),Lo=museFeat(v,'fl'),Mi=museFeat(v,'fm'),Br=museFeat(v,'fb'),Hi=museFeat(v,'fh');if(!E)return MUSE;
+    const j=Math.floor((a.currentTime-SYNC_MS()/1000)/(v.fdur||.5));if(j<0||j>=E.length)return MUSE;
+    const avg=(A,a0,a1)=>{let s=0,c=0;for(let i=Math.max(0,a0);i<Math.min(A.length,a1);i++){s+=A[i];c++}return c?s/c:0};
+    if(!v._md){const md=A=>{const s=[...A].sort((p,q)=>p-q);return Math.max(8,s[Math.floor(s.length/2)])};v._md={e:md(E),d:md(Dd),l:md(Lo),m:md(Mi),b:md(Br),h:md(Hi)}}
+    const now=avg(E,j,j+1),before=avg(E,j-8,j-1),Me=v._md.e;
+    MUSE.burst=now>before*1.4&&now>Me*1.1;                    // it suddenly got much louder (a new part, everybody comes in)
+    MUSE.brk=now<before*.55&&before>Me*.8;                     // it suddenly got quiet
+    const M=v._md,r={drum:avg(Lo,j-1,j+1)/M.l,clar:avg(Mi,j-1,j+1)/M.m,trp:avg(Br,j-1,j+1)/M.b,violin:avg(Hi,j-1,j+1)/M.h};
+    MUSE.drums=avg(Dd,j-1,j+1)>M.d*1.8;
+    let bk=null,bv=1.45;for(const k in r)if(r[k]>bv){bv=r[k];bk=k}MUSE.solo=bk;
+    return MUSE;
+}
+// a delay between what is heard and what is seen (a Bluetooth speaker plays late) — settings, in ms
+function SYNC_MS(){const v=+(document.getElementById('danceSync')?.value||0);return isFinite(v)?v:0}
+
+// (the older, simpler reading: one tempo for the whole song)
 // tempo and where the beats fall: an onset curve (10 ms steps) → the repeat that fits best → the exact period and offset
 function beatAnalyse(buf){
     const sr=buf.sampleRate,hop=Math.round(sr/100),ch=[...Array(buf.numberOfChannels).keys()].slice(0,2).map(c=>buf.getChannelData(c));
@@ -6060,8 +6148,15 @@ function musicBeat(){
     }
     const a=SONGS.aud,x=SONGS.list.find(o=>String(o.id)===TUNE.track);if(!a||a.paused||!x)return null;
     const v=BEATS.cache[songBeatKey(x)];if(!v){songBeat(x.id);return null}
-    const rate=a.playbackRate||1,k=Math.ceil((a.currentTime-v.phase)/v.period+1e-3),t=v.phase+k*v.period;
-    return {period:v.period*1000/rate,next:performance.now()+(t-a.currentTime)*1000/rate};
+    const rate=a.playbackRate||1,ct=a.currentTime-SYNC_MS()/1000;
+    if(v.beats&&v.beats.length>8){                                     // the beats as they really fall — they follow the song when its tempo changes
+        const B=v.beats,c=ct*100;let lo=0,hi=B.length-1;
+        if(c<B[hi]){while(lo<hi){const m=(lo+hi)>>1;if(B[m]<=c)lo=m+1;else hi=m}
+            const i=lo,a0=Math.max(0,i-3),a1=Math.min(B.length-1,i+2),pr=(B[a1]-B[a0])/(a1-a0)/100;      // (the period: the average of the beats around — steady, not jumpy)
+            return {period:pr*1000/rate,next:performance.now()+(B[i]/100-ct)*1000/rate}}
+    }
+    const k=Math.ceil((ct-v.phase)/v.period+1e-3),t=v.phase+k*v.period;
+    return {period:v.period*1000/rate,next:performance.now()+(t-ct)*1000/rate};
 }
 // 🎵 button: first press opens the player (and plays); pressing again folds the player away — the music keeps playing
 function tuneBtnClick(){
