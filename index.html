@@ -1281,7 +1281,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v241';
+const APP_VERSION='v242';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4755,9 +4755,12 @@ function partyFrame(el,t,loud){
     // jumps (to the beat of the singing)
     let ty=0,sq=1,rot=0;
     if(el>=6||PARTY.kind==='clap'){
-        const k=(performance.now()-PARTY.beatT)/300;                         // a hop on every beat
+        const mb0=musicBeat();
+        if(mb0){const ph0=Math.max(0,Math.min(1,1-(mb0.next-performance.now())/mb0.period));   // 🎵 music is playing → it hops right on the music's beat (like the little ones)
+            ty=-Math.sin(ph0*Math.PI)*(22+Math.min(28,loud*400));sq=ph0<.1||ph0>.92?1.07:1}
+        else{const k=(performance.now()-PARTY.beatT)/300;                    // no music → a hop on every beat of the singing / clapping
         if(k>=0&&k<1){ty=-Math.sin(k*Math.PI)*(22+Math.min(28,loud*400));sq=k<.12||k>.9?1.07:1}
-        else if(performance.now()-PARTY.beatT>1500&&el>=6){const b=Math.abs(Math.sin(t/260));ty=-b*14}   // no beat heard → a gentle bounce
+        else if(performance.now()-PARTY.beatT>1500&&el>=6){const b=Math.abs(Math.sin(t/260));ty=-b*14}   // no beat heard → a gentle bounce}
         if(el>=6)say('s6','🦘 '+'הוא קופץ בקצב!')}
     // somersaults and spinning on the handle
     const now=performance.now();
