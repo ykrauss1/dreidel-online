@@ -1281,7 +1281,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v239';
+const APP_VERSION='v240';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -4330,8 +4330,8 @@ function riserSVG(W,h,d){
     sv.innerHTML=`<defs><linearGradient id="rgTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4c26"/><stop offset="1" stop-color="#c08850"/></linearGradient>
       <linearGradient id="rgFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a3f1e"/><stop offset="1" stop-color="#3a2210"/></linearGradient>
       <linearGradient id="rgSide" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#4a2c14"/><stop offset="1" stop-color="#2a180a"/></linearGradient>
-      <radialGradient id="rgSh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="rgba(0,0,0,.55)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient></defs>
-      <ellipse cx="${W/2-s/2}" cy="${B-2}" rx="${W/2+s}" ry="${Math.max(6,d*.35)}" fill="url(#rgSh)"/>
+      <radialGradient id="rgSh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="rgba(8,5,3,.85)"/><stop offset=".55" stop-color="rgba(8,5,3,.6)"/><stop offset="1" stop-color="rgba(8,5,3,0)"/></radialGradient></defs>
+      <ellipse cx="${W/2-s/2}" cy="${B+h*.15}" rx="${W/2+s+h*.6}" ry="${h*.75}" fill="url(#rgSh)"/>
       <polygon points="0,${F} ${bl},0 ${bl},${B-F*1.0} 0,${B}" fill="url(#rgSide)"/>
       <polygon points="0,${F} ${W},${F} ${br},0 ${bl},0" fill="url(#rgTop)"/>${planks}
       <rect x="0" y="${F}" width="${W}" height="${h}" fill="url(#rgFront)"/>${boards}
@@ -4367,7 +4367,7 @@ function bandDraw(show,n,ph,sc,W2,two){
         b.el.classList.toggle('solo',solo);
         if(b.f!==f){b.f=f;b.el.src=b.img[f].src}
         b.el.style.height=H.toFixed(1)+'px';
-        const x=avail*b.x-H*.2,lift=b.back?-(back+rh+depth*.45):H*.035-(3-b.z)*3;                               // back row: feet in the middle of the riser's top · front row: on the floor, in front of it
+        const x=avail*b.x-H*.2,lift=b.back?-(back+rh+depth*.45):H*.075-(3-b.z)*3;                               // back row: feet in the middle of the riser's top · front row: on the floor, in front of it
         if(!b.sh){b.sh=document.createElement('div');b.sh.className='band-sh';wrap.insertBefore(b.sh,b.el)}
         b.sh.classList.toggle('on',show);b.sh.style.zIndex=b.z;b.sh.style.width=(H*(b.k==='drum'||b.k==='org'?.75:.5)).toFixed(0)+'px';b.sh.style.height=(H*.06).toFixed(0)+'px';
         b.sh.style.transform=`translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${(lift+H*.025).toFixed(1)}px) scale(${(1+y/H*1.5).toFixed(3)})`;                                            // back row: feet on the riser's top · front row: on the floor                                                                                     // (the further back, a little higher on the floor)
