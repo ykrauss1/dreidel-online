@@ -1281,7 +1281,7 @@ let localStream=null, videoEnabled=false, micEnabled=true;
 const SB_URL='https://cdgqodtbdhsqkvcgcdlm.supabase.co';
 const SB_KEY='sb_publishable_B4HOCQF3IxN_6Ojz1_ctnA_k6JEAR4g';
 const FAM_COLORS=['#f5c842','#3d7aed','#34d399','#f87171','#c084fc','#fb923c','#22d3ee','#f472b6'];
-const APP_VERSION='v238';
+const APP_VERSION='v239';
 document.getElementById('appVersion').textContent=APP_VERSION;
 document.querySelectorAll('.copy-year').forEach(e=>e.textContent=new Date().getFullYear());
 
@@ -6445,8 +6445,8 @@ async function pronLoad(){
 setTimeout(pronLoad,1500);
 let PRON_TRY=null;          // the box's words while trying them out, before saving
 // "you / yours" words — said to the player whose turn it is: masculine, unless the name is clearly a girl's
-const PRON_YOU={'תורך':['תֹּרְךָ','תֹּרֵךְ'],'לך':['לְךָ','לָךְ'],'שלך':['שֶׁלְּךָ','שֶׁלָּךְ'],'בשבילך':['בִּשְׁבִילְךָ','בִּשְׁבִילֵךְ'],
-    'איתך':['אִתְּךָ','אִתָּךְ'],'אותך':['אֹתְךָ','אֹתָךְ'],'ממך':['מִמְּךָ','מִמֵּךְ'],'עליך':['עָלֶיךָ','עָלַיִךְ'],'אליך':['אֵלֶיךָ','אֵלַיִךְ'],'לפניך':['לְפָנֶיךָ','לְפָנַיִךְ']};
+const PRON_YOU={'תורך':['תּוֹרְךָ','תּוֹרֵךְ'],'לך':['לְךָ','לָךְ'],'שלך':['שֶׁלְּךָ','שֶׁלָּךְ'],'בשבילך':['בִּשְׁבִילְךָ','בִּשְׁבִילֵךְ'],
+    'איתך':['אִתְּךָ','אִתָּךְ'],'אותך':['אוֹתְךָ','אוֹתָךְ'],'ממך':['מִמְּךָ','מִמֵּךְ'],'עליך':['עָלֶיךָ','עָלַיִךְ'],'אליך':['אֵלֶיךָ','אֵלַיִךְ'],'לפניך':['לְפָנֶיךָ','לְפָנַיִךְ']};
 function pronFix(text,fem){
     if(fem===undefined){try{fem=curFemale()}catch(e){fem=false}}
     for(const [w,[m,f]] of Object.entries(PRON_YOU))
